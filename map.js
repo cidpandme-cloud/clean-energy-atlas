@@ -98,28 +98,28 @@ function buildMapStyle(lang) {
       {
         id: 'background',
         type: 'background',
-        paint: { 'background-color': '#060d1a' }
+        paint: { 'background-color': '#34445f' }
       },
       {
         id: 'water',
         type: 'fill',
         source: 'openfree',
         'source-layer': 'water',
-        paint: { 'fill-color': '#071020' }
+        paint: { 'fill-color': '#03060c' }
       },
       {
         id: 'landcover',
         type: 'fill',
         source: 'openfree',
         'source-layer': 'landcover',
-        paint: { 'fill-color': '#0f1e30', 'fill-opacity': 0.5 }
+        paint: { 'fill-color': '#3a4b68', 'fill-opacity': 0.35 }
       },
       {
         id: 'landuse',
         type: 'fill',
         source: 'openfree',
         'source-layer': 'landuse',
-        paint: { 'fill-color': '#0e1c30', 'fill-opacity': 0.3 }
+        paint: { 'fill-color': '#3a4b68', 'fill-opacity': 0.25 }
       },
       // CEA v0.3.3 — the OpenFreeMap planet tileset has no 'landmass' source-layer.
       // Land is implicit: background-color = land, then 'water' fill draws ocean on top.
@@ -131,12 +131,20 @@ function buildMapStyle(lang) {
         paint: { 'background-color': '#0e1c30', 'background-opacity': 0 }
       },
       {
+        // CEA-001 (Nov 16, 2026) — coastline: the main land/sea divider in both themes
+        id: 'coast',
+        type: 'line',
+        source: 'openfree',
+        'source-layer': 'water',
+        paint: { 'line-color': '#9fb8dc', 'line-width': 1.1, 'line-opacity': 0.95 }
+      },
+      {
         id: 'boundary',
         type: 'line',
         source: 'openfree',
         'source-layer': 'boundary',
         filter: ['==', ['get', 'admin_level'], 2],
-        paint: { 'line-color': '#2e4d72', 'line-width': 1.2, 'line-opacity': 0.85 }
+        paint: { 'line-color': '#b3c7e6', 'line-width': 1.6, 'line-opacity': 1 }
       },
       {
         // CEA v0.3 Upgrade 5 — state / province boundaries appear at zoom 3+
@@ -146,7 +154,7 @@ function buildMapStyle(lang) {
         'source-layer': 'boundary',
         filter: ['==', ['get', 'admin_level'], 4],
         minzoom: 3,
-        paint: { 'line-color': '#2e4d72', 'line-width': 0.7, 'line-opacity': 0.55, 'line-dasharray': [3, 2] }
+        paint: { 'line-color': '#8ea6c8', 'line-width': 1.0, 'line-opacity': 0.95 }
       },
       {
         // CEA v0.3.5 — country labels stay visible at all zooms (kept large at high zoom)
@@ -166,8 +174,8 @@ function buildMapStyle(lang) {
           'text-ignore-placement': false
         },
         paint: {
-          'text-color': '#7ea5d2',
-          'text-halo-color': '#060d1a',
+          'text-color': '#f1f5fb',
+          'text-halo-color': '#0a0f1c',
           'text-halo-width': 2.2
         }
       },
@@ -188,8 +196,8 @@ function buildMapStyle(lang) {
           'text-max-width': 8
         },
         paint: {
-          'text-color': '#8eb0d6',
-          'text-halo-color': '#060d1a',
+          'text-color': '#c9d7ec',
+          'text-halo-color': '#0a0f1c',
           'text-halo-width': 1.8
         }
       },
@@ -212,8 +220,8 @@ function buildMapStyle(lang) {
           'text-max-width': 8
         },
         paint: {
-          'text-color': '#6f95c4',
-          'text-halo-color': '#060d1a',
+          'text-color': '#e2eaf6',
+          'text-halo-color': '#0a0f1c',
           'text-halo-width': 1.6
         }
       },
@@ -236,8 +244,8 @@ function buildMapStyle(lang) {
           'text-max-width': 8
         },
         paint: {
-          'text-color': '#5a7da8',
-          'text-halo-color': '#060d1a',
+          'text-color': '#c9d7ec',
+          'text-halo-color': '#0a0f1c',
           'text-halo-width': 1.4
         }
       }
@@ -264,7 +272,7 @@ function buildLightStyle(lang) {
   // background shows through. So:
   //   background-color  = LAND  (cream shows wherever water doesn't draw)
   //   water fill-color  = OCEAN (saturated blue draws on top of cream background)
-  var OCEAN = '#5b8db8';   // deeper, more saturated blue
+  var OCEAN = '#3f78ad';   // deeper, more saturated blue
   var LAND  = '#f4ecd8';   // warm cream/parchment
   var LAND_2 = '#ede2c4';  // slightly darker landuse for variation
 
@@ -278,11 +286,15 @@ function buildLightStyle(lang) {
   setLayer('landuse', 'fill-color', LAND_2);
   setLayer('landuse', 'fill-opacity', 0.5);
   // Country borders — stronger so country shapes pop
-  setLayer('boundary', 'line-color', '#3a5070');
-  setLayer('boundary', 'line-width', 1.4);
+  setLayer('boundary', 'line-color', '#2b3d58');
+  setLayer('boundary', 'line-width', 1.6);
+  setLayer('boundary', 'line-opacity', 1);
   // State borders + labels (light mode)
-  setLayer('boundary-state', 'line-color', '#7c8fa8');
-  setLayer('boundary-state', 'line-opacity', 0.75);
+  setLayer('boundary-state', 'line-color', '#556987');
+  setLayer('boundary-state', 'line-width', 1.0);
+  setLayer('boundary-state', 'line-opacity', 0.95);
+  setLayer('coast', 'line-color', '#2b4f75');
+  setLayer('coast', 'line-width', 0.8);
   setLayer('state-labels', 'text-color', '#2a3850');
   setLayer('state-labels', 'text-halo-color', LAND);
   // Country and city labels
@@ -1145,35 +1157,54 @@ function switchTheme(isDark) {
   if (isDark) {
     // CEA v0.3.4 — dark theme: land = warm slate (silhouettes), ocean = near-black.
     // Same paint-stack approach as light: background paints the land, water draws on top.
-    CEA.map.setPaintProperty('background', 'background-color', '#1f2940');   // land (warm slate)
-    CEA.map.setPaintProperty('water', 'fill-color', '#050a14');               // deep ocean
-    if (CEA.map.getLayer('landcover')) CEA.map.setPaintProperty('landcover', 'fill-color', '#2a3550');
-    if (CEA.map.getLayer('landuse')) CEA.map.setPaintProperty('landuse', 'fill-color', '#252f48');
-    CEA.map.setPaintProperty('boundary', 'line-color', '#5b7fb0');
-    CEA.map.setPaintProperty('boundary', 'line-width', 1.3);
-    CEA.map.setPaintProperty('boundary', 'line-opacity', 0.9);
-    CEA.map.setPaintProperty('country-labels', 'text-color', '#cfdcf0');
+    CEA.map.setPaintProperty('background', 'background-color', '#34445f');   // land (warm slate)
+    CEA.map.setPaintProperty('water', 'fill-color', '#03060c');               // deep ocean
+    if (CEA.map.getLayer('landcover')) CEA.map.setPaintProperty('landcover', 'fill-color', '#3a4b68');
+    if (CEA.map.getLayer('landuse')) CEA.map.setPaintProperty('landuse', 'fill-color', '#3a4b68');
+    CEA.map.setPaintProperty('boundary', 'line-color', '#b3c7e6');
+    CEA.map.setPaintProperty('boundary', 'line-width', 1.6);
+    CEA.map.setPaintProperty('boundary', 'line-opacity', 1);
+    if (CEA.map.getLayer('boundary-state')) {
+      CEA.map.setPaintProperty('boundary-state', 'line-color', '#8ea6c8');
+      CEA.map.setPaintProperty('boundary-state', 'line-width', 1.0);
+      CEA.map.setPaintProperty('boundary-state', 'line-opacity', 0.95);
+    }
+    if (CEA.map.getLayer('coast')) {
+      CEA.map.setPaintProperty('coast', 'line-color', '#9fb8dc');
+      CEA.map.setPaintProperty('coast', 'line-width', 1.1);
+    }
+    CEA.map.setPaintProperty('country-labels', 'text-color', '#f1f5fb');
     CEA.map.setPaintProperty('country-labels', 'text-halo-color', '#0a0f1c');
     if (CEA.map.getLayer('state-labels')) {
-      CEA.map.setPaintProperty('state-labels', 'text-color', '#a8bfdb');
+      CEA.map.setPaintProperty('state-labels', 'text-color', '#c9d7ec');
       CEA.map.setPaintProperty('state-labels', 'text-halo-color', '#0a0f1c');
     }
     if (CEA.map.getLayer('city-labels')) {
-      CEA.map.setPaintProperty('city-labels', 'text-color', '#94afd0');
+      CEA.map.setPaintProperty('city-labels', 'text-color', '#e2eaf6');
       CEA.map.setPaintProperty('city-labels', 'text-halo-color', '#0a0f1c');
     }
     if (CEA.map.getLayer('town-labels')) {
-      CEA.map.setPaintProperty('town-labels', 'text-color', '#7e9bbf');
+      CEA.map.setPaintProperty('town-labels', 'text-color', '#c9d7ec');
       CEA.map.setPaintProperty('town-labels', 'text-halo-color', '#0a0f1c');
     }
   } else {
     // CEA v0.3.3 — high-contrast light theme: cream land background + saturated blue water on top
     CEA.map.setPaintProperty('background', 'background-color', '#f4ecd8');
-    CEA.map.setPaintProperty('water', 'fill-color', '#5b8db8');
+    CEA.map.setPaintProperty('water', 'fill-color', '#3f78ad');
     if (CEA.map.getLayer('landcover')) CEA.map.setPaintProperty('landcover', 'fill-color', '#ede2c4');
     if (CEA.map.getLayer('landuse')) CEA.map.setPaintProperty('landuse', 'fill-color', '#ede2c4');
-    CEA.map.setPaintProperty('boundary', 'line-color', '#3a5070');
-    CEA.map.setPaintProperty('boundary', 'line-width', 1.4);
+    CEA.map.setPaintProperty('boundary', 'line-color', '#2b3d58');
+    CEA.map.setPaintProperty('boundary', 'line-width', 1.6);
+    CEA.map.setPaintProperty('boundary', 'line-opacity', 1);
+    if (CEA.map.getLayer('boundary-state')) {
+      CEA.map.setPaintProperty('boundary-state', 'line-color', '#556987');
+      CEA.map.setPaintProperty('boundary-state', 'line-width', 1.0);
+      CEA.map.setPaintProperty('boundary-state', 'line-opacity', 0.95);
+    }
+    if (CEA.map.getLayer('coast')) {
+      CEA.map.setPaintProperty('coast', 'line-color', '#2b4f75');
+      CEA.map.setPaintProperty('coast', 'line-width', 0.8);
+    }
     CEA.map.setPaintProperty('country-labels', 'text-color', '#1a2840');
     CEA.map.setPaintProperty('country-labels', 'text-halo-color', '#f4ecd8');
     if (CEA.map.getLayer('state-labels')) {
