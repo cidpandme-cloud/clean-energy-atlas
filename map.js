@@ -39,6 +39,10 @@ function initData() {
   CEA.energyTypes.hydrogen.data = typeof hydrogenPlants !== 'undefined' ? hydrogenPlants : [];
   CEA.energyTypes.storage.data = typeof storagePlants !== 'undefined' ? storagePlants : [];
   CEA.energyTypes.datacenter.data = typeof dataCenters !== 'undefined' ? dataCenters : [];
+  // CEA-005 — add US government records (USGS, EIA) after the Atlas lists
+  if (typeof usExtra !== 'undefined') Object.keys(usExtra).forEach(function(t) {
+    if (CEA.energyTypes[t]) CEA.energyTypes[t].data = CEA.energyTypes[t].data.concat(usExtra[t]);
+  });
 
   // Inject _type into each record
   Object.keys(CEA.energyTypes).forEach(function(type) {
@@ -2091,6 +2095,7 @@ function downloadPipelinePDF(id) {
     ['Energy Type',          cfg.label],
     ['Capacity',             p.capacity ? p.capacity.toLocaleString() + ' MW' : '--'],
     ['Pipeline Status',      p.pipeline_status || '--'],
+    ['Stage source',         'Grid queue (April 2026)'], // CEA-005
     ['Country',              p.country || 'USA'],
     ['State',                p.state || '--'],
     ['County',               p.county || '--'],

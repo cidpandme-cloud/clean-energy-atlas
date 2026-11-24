@@ -50,6 +50,12 @@
       position: 'left'
     },
     {
+      title: "About the data",
+      text: "Click <strong>&#9432; About the data</strong> at the end of the Project Stages row to see what each stage means, where the data comes from, and the credit each source asks for.",
+      target: '#about-data-btn',
+      position: 'top'
+    },
+    {
       title: "Help & Documentation",
       text: "Click the <strong>? help icon</strong> (top right) for full in-app documentation covering every feature.",
       target: '#help-toggle',

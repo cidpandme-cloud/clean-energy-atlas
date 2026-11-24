@@ -9,6 +9,7 @@ function initUI() {
   setupLanguageSelector();
   setupLayerPanelCollapse();
   setupQuickWins(); // CEA-003 — date badge and Resources (News tab removed)
+  setupAbout(); // CEA-005 — About the data panel
   setupPipelineToggle();
   setupKeyboardShortcuts();
   updateStats();
@@ -527,6 +528,7 @@ function setupKeyboardShortcuts() {
     if (e.key === 'Escape') {
       closeDetailPanel();
       var rp = document.getElementById('res-panel'); if (rp) rp.classList.remove('open'); // CEA-003
+      var ap = document.getElementById('about-panel'); if (ap) ap.classList.remove('open'); // CEA-005
       document.getElementById('compare-modal').classList.add('hidden');
       document.getElementById('share-modal').classList.add('hidden');
       var hp = document.getElementById('help-panel'); if(hp) hp.classList.add('hidden');
@@ -708,4 +710,37 @@ function setupQuickWins() {
   var btn = document.getElementById('resources-toggle');
   if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); panel.classList.toggle('open'); });
   panel.querySelector('.res-close').addEventListener('click', function () { panel.classList.remove('open'); });
+}
+
+// CEA-005 — About the data: stage meanings, sources and credits, how we use the data (text in data/about.js)
+function setupAbout() {
+  if (typeof CEA_ABOUT === 'undefined') return;
+  var A = CEA_ABOUT;
+  var panel = document.createElement('div');
+  panel.id = 'about-panel';
+  var h = '<button class="res-close" title="Close (Esc)">&times;</button><h2>About the data</h2><div class="res-sub">' + esc(A.intro) + '</div>';
+  A.stageGroups.forEach(function (g) {
+    h += '<h3>' + esc(g.title) + '</h3><div class="about-note">' + esc(g.note) + '</div><dl>';
+    g.items.forEach(function (it) { h += '<dt>' + esc(it[0]) + '</dt><dd>' + esc(it[1]) + '</dd>'; });
+    h += '</dl>';
+    if (g.link) h += '<a class="about-src" target="_blank" rel="noopener" href="' + g.link[1] + '">' + esc(g.link[0]) + ' &#8599;</a>';
+  });
+  h += '<h3>Sources and dates</h3>';
+  A.sources.forEach(function (s) {
+    h += '<div class="about-source"><b>' + (s[1] ? '<a target="_blank" rel="noopener" href="' + s[1] + '">' + esc(s[0]) + ' &#8599;</a>' : esc(s[0])) + '</b><span>' + esc(s[2]) + '</span></div>';
+  });
+  h += '<h3>How we use it</h3><ul>';
+  A.use.forEach(function (u) { h += '<li>' + esc(u) + '</li>'; });
+  h += '</ul>';
+  panel.innerHTML = h;
+  document.body.appendChild(panel);
+  var btn = document.getElementById('about-data-btn');
+  if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); ceaOpenAbout(e); });
+  panel.querySelector('.res-close').addEventListener('click', function () { panel.classList.remove('open'); });
+}
+function ceaOpenAbout(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  var p = document.getElementById('about-panel'); if (!p) return;
+  var rp = document.getElementById('res-panel'); if (rp) rp.classList.remove('open');
+  p.classList.add('open'); p.scrollTop = 0;
 }

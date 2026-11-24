@@ -52,6 +52,10 @@ function openDetailPanel(item, type) {
 
   if (item.owner) html += field('Owner', esc(item.owner), false, true);
   if (item.developer) html += field('Developer', esc(item.developer), false, true);
+  // CEA-005 — where the stage and the record come from
+  html += field('Stage source', '<a href="#" class="about-link" onclick="ceaOpenAbout(event)">' + esc(item.stage_src || 'Atlas list (April 2026)') + ' &#9432;</a>', false, true);
+  if (item.src) html += field('Source', esc(item.src), false, true);
+  if (item.note) html += field('Note', esc(item.note), false, true);
 
   html += '</div></div>';
 

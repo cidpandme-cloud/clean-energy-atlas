@@ -2762,3 +2762,24 @@ body.light-mode .jv-type-badge { background: rgba(0,0,0,0.06); }
 #res-panel .res-foot { font-size: 12px; opacity: .85; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
 a.btn-grid { display: inline-flex; align-items: center; text-decoration: none; color: var(--text-primary); border-width: 1.5px; font-weight: 600; }
 #cea-tour-spotlight { border: 3px solid #fbbf24; box-shadow: 0 0 0 9999px rgba(0,0,0,0.55), 0 0 18px 4px rgba(251,191,36,0.7); }
+
+/* CEA-005 — About the data */
+.mbl-about { margin-left: 8px; padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.mbl-about:hover { border-color: #fbbf24; }
+#about-panel { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%); width: 560px; max-width: calc(100vw - 32px); max-height: calc(100vh - 180px); overflow: auto; z-index: 3000; background: var(--bg-secondary); color: var(--text-primary); border: 1.5px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); padding: 16px 18px; display: none; font-family: var(--font-body); }
+#about-panel.open { display: block; }
+#about-panel h2 { font-size: 17px; margin: 0 0 4px; }
+#about-panel .res-sub, #about-panel .about-note { font-size: 12.5px; opacity: .9; margin-bottom: 8px; }
+#about-panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 6px; color: #fbbf24; }
+.theme-light #about-panel h3 { color: #9a5b00; }
+#about-panel dl { margin: 0 0 6px; display: grid; grid-template-columns: 190px 1fr; gap: 4px 10px; font-size: 13px; }
+#about-panel dt { font-weight: 700; }
+#about-panel dd { margin: 0; }
+#about-panel .about-source { padding: 8px 10px; margin-bottom: 6px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--bg-tertiary); }
+#about-panel .about-source b { display: block; font-size: 13.5px; }
+#about-panel .about-source span { font-size: 12.5px; opacity: .9; }
+#about-panel a { color: inherit; }
+#about-panel a.about-src { font-size: 12.5px; }
+#about-panel ul { margin: 0; padding-left: 18px; font-size: 13px; }
+#about-panel .res-close { position: absolute; top: 12px; right: 12px; border: 1.5px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; font-size: 16px; }
+.about-link { color: inherit; text-decoration: underline; }
