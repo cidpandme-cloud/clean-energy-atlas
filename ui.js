@@ -8,7 +8,7 @@ function initUI() {
   setupThemeToggle();
   setupLanguageSelector();
   setupLayerPanelCollapse();
-  setupNewsPanel();
+  setupQuickWins(); // CEA-003 — date badge and Resources (News tab removed)
   setupPipelineToggle();
   setupKeyboardShortcuts();
   updateStats();
@@ -526,7 +526,7 @@ function setupKeyboardShortcuts() {
     // Escape closes panels
     if (e.key === 'Escape') {
       closeDetailPanel();
-      document.getElementById('news-panel').classList.remove('open');
+      var rp = document.getElementById('res-panel'); if (rp) rp.classList.remove('open'); // CEA-003
       document.getElementById('compare-modal').classList.add('hidden');
       document.getElementById('share-modal').classList.add('hidden');
       var hp = document.getElementById('help-panel'); if(hp) hp.classList.add('hidden');
@@ -589,7 +589,7 @@ function setupLayerTooltips() {
     'btn-connections': 'Toggle data center fiber connections',
     'btn-pipeline':    'Show/hide proposed projects seeking grid approval',
     'theme-toggle':    'Switch dark / light mode',
-    'news-toggle':     'Open energy news feed',
+    'resources-toggle': 'Outside grid maps, databases and news',
     'help-toggle':     'Open help & feature guide',
     'layer-panel-close': 'Collapse layers panel',
     'layer-panel-expand': 'Expand layers panel'
@@ -681,4 +681,31 @@ function renderDBTable() {
   if (rows.length > 500) {
     tbody.innerHTML += '<tr><td colspan="7" style="text-align:center;padding:12px;color:var(--text-muted);font-size:11px;">Showing first 500 of ' + rows.length + ' results. Use filters to narrow down.</td></tr>';
   }
+}
+
+// ===== CEA-003 (Nov 24, 2026) — date badge and Resources panel =====
+function setupQuickWins() {
+  var asOf = (typeof CEA_META !== 'undefined') ? CEA_META.dataAsOf : '';
+  var badge = document.getElementById('data-asof-badge');
+  if (badge) {
+    badge.textContent = 'Data as of ' + asOf;
+    badge.onclick = function () { var h = document.getElementById('help-toggle'); if (h) h.click(); };
+  }
+  document.querySelectorAll('.cea-asof').forEach(function (e) { e.textContent = asOf; });
+  var list = (typeof CEA_RESOURCES !== 'undefined') ? CEA_RESOURCES : [];
+  var panel = document.createElement('div');
+  panel.id = 'res-panel';
+  var html = '<button class="res-close" title="Close (Esc)">&times;</button><h2>Resources</h2>' +
+    '<div class="res-sub">Outside maps, databases and news. Each opens in a new tab.</div>';
+  var group = '';
+  list.forEach(function (r) {
+    if (r.g !== group) { group = r.g; html += '<h3>' + esc(group) + '</h3>'; }
+    html += '<a class="res-link" target="_blank" rel="noopener" href="' + r.u + '"><b>' + esc(r.n) + ' &#8599;</b><span>' + esc(r.d) + '</span></a>';
+  });
+  html += '<div class="res-foot">' + esc(typeof CEA_RESOURCES_FOOTER !== 'undefined' ? CEA_RESOURCES_FOOTER : '') + '</div>';
+  panel.innerHTML = html;
+  document.body.appendChild(panel);
+  var btn = document.getElementById('resources-toggle');
+  if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); panel.classList.toggle('open'); });
+  panel.querySelector('.res-close').addEventListener('click', function () { panel.classList.remove('open'); });
 }

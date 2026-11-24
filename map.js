@@ -610,6 +610,11 @@ function initMap() {
     center: [10, 25],    // CEA v0.3.3 — whole-world default per Jim's feedback
     zoom: 1.6,           // Whole world fits in viewport (was 3.6 US-only)
     pitch: 0,
+    // CEA-003 — flat map: no tilt and no turning
+    maxPitch: 0,
+    dragRotate: false,
+    pitchWithRotate: false,
+    touchPitch: false,
     antialias: false,
     fadeDuration: 0,
     refreshExpiredTiles: false,
@@ -617,6 +622,8 @@ function initMap() {
   });
 
   CEA.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  CEA.map.touchZoomRotate.disableRotation(); // CEA-003
+  CEA.map.keyboard.disableRotation();        // CEA-003
 
   // CEA v0.3 Upgrade 5 — You-are-here indicator (no API calls; client-side bounding boxes)
   setupWhereBadge();
@@ -1308,6 +1315,12 @@ function applyWayfinding(isDark) {
     CEA.map.setPaintProperty(id, set[id][0], set[id][1]);
     if (set[id][2]) CEA.map.setPaintProperty(id, 'text-halo-color', set[id][2]);
   });
+}
+
+// CEA-003 (Nov 24, 2026) — Reset view: whole world, flat, north up (same as the start view)
+function ceaResetView() {
+  if (!CEA.map) return;
+  CEA.map.easeTo({ center: [10, 25], zoom: 1.6, bearing: 0, pitch: 0, duration: 800 });
 }
 
 // Fly to a project

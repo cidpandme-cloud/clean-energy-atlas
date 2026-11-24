@@ -16,7 +16,7 @@
     {
       title: "The Layer Panel",
       text: "Click the <strong>⚡ icon</strong> on the left to open the Layers panel. Toggle any of the 8 energy technologies — Solar, Wind, Hydro, Nuclear, Geothermal, Biomass, Storage, and Data Centers — on and off.",
-      target: '#layer-panel-expand',
+      target: ['#layer-panel-expand', '#layer-panel'],
       position: 'right'
     },
     {
@@ -40,13 +40,13 @@
     {
       title: "Filter the Pipeline",
       text: "Use the <strong>Type chips</strong> (Wind, Solar, Storage…) and <strong>Stage chips</strong> (Applied, Permitted…) to filter pipeline projects. Download data in CSV, JSON, TXT, or PDF format.",
-      target: '#pipeline-type-chips',
+      target: ['#pipeline-type-chips', '#btn-pipeline'],
       position: 'right'
     },
     {
-      title: "News Feed",
-      text: "Click the <strong>📰 news icon</strong> (top right) to open 56 clean energy news articles. Filter by technology, click headlines to read full articles, or save as PDF.",
-      target: '#news-toggle',
+      title: "Resources",
+      text: "Click <strong>🔗 Resources</strong> (top right) for outside grid maps, project databases, energy data and news. Each link opens in a new tab.",
+      target: '#resources-toggle',
       position: 'left'
     },
     {
@@ -147,12 +147,21 @@
   function positionTooltip(step) {
     // Hide spotlight by default
     spotlight.style.display = 'none';
+    // CEA-003 — dim the whole page only when nothing is highlighted
+    overlay.style.background = 'rgba(0,0,0,0.55)';
 
     if (step.target) {
-      const el = document.querySelector(step.target);
+      // CEA-003 — use the first target that is visible on screen
+      const list = Array.isArray(step.target) ? step.target : [step.target];
+      let el = null;
+      for (const sel of list) {
+        const c = document.querySelector(sel);
+        if (c && c.getBoundingClientRect().width > 0) { el = c; break; }
+      }
       if (el) {
         const rect = el.getBoundingClientRect();
         const pad = 8;
+        overlay.style.background = 'transparent'; // CEA-003 — the spotlight's shadow dims the rest
 
         // Spotlight
         spotlight.style.display = 'block';

@@ -15,7 +15,7 @@ function openDetailPanel(item, type) {
   var config = CEA.energyTypes[type] || { icon: '⚡', label: type, color: '#94a3b8' };
 
   // Close news if open
-  document.getElementById('news-panel').classList.remove('open');
+  var np = document.getElementById('news-panel'); if (np) np.classList.remove('open'); // CEA-003 — News panel removed
 
   // Badge
   badge.textContent = config.icon + ' ' + config.label;
@@ -130,6 +130,10 @@ function openDetailPanel(item, type) {
 
   // Actions
   var actionsHtml = '';
+  // CEA-003 — link to the detailed grid at this project (no data copied)
+  if (typeof item.lat === 'number' && typeof item.lng === 'number') {
+    actionsHtml += '<a class="btn-action btn-grid" target="_blank" rel="noopener" title="Opens Open Infrastructure Map in a new tab. Grid data © OpenStreetMap contributors." href="https://openinframap.org/#10/' + item.lat + '/' + item.lng + '">🗺 View detailed grid</a>';
+  }
   if (!item._fallback) {
     var idx = findItemIndex(item, type);
     var isFav = CEA.favorites.indexOf(type + ':' + idx) !== -1;
