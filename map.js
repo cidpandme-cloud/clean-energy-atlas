@@ -91,35 +91,38 @@ function buildMapStyle(lang) {
     version: 8,
     name: 'cea-dark',
     sources: {
-      openfree: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }
+      openfree: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+      // CEA-002 (Nov 23, 2026) — Texas counties, U.S. Census Bureau cb_2023_us_county_5m (public domain)
+      txCounties: { type: 'geojson', data: 'data/tx_counties.geojson' },
+      txCountyLabels: { type: 'geojson', data: 'data/tx_county_labels.geojson' }
     },
     glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
     layers: [
       {
         id: 'background',
         type: 'background',
-        paint: { 'background-color': '#34445f' }
+        paint: { 'background-color': '#55667f' }
       },
       {
         id: 'water',
         type: 'fill',
         source: 'openfree',
         'source-layer': 'water',
-        paint: { 'fill-color': '#03060c' }
+        paint: { 'fill-color': '#082142' }
       },
       {
         id: 'landcover',
         type: 'fill',
         source: 'openfree',
         'source-layer': 'landcover',
-        paint: { 'fill-color': '#3a4b68', 'fill-opacity': 0.35 }
+        paint: { 'fill-color': '#5b6c86', 'fill-opacity': 0.35 }
       },
       {
         id: 'landuse',
         type: 'fill',
         source: 'openfree',
         'source-layer': 'landuse',
-        paint: { 'fill-color': '#3a4b68', 'fill-opacity': 0.25 }
+        paint: { 'fill-color': '#5b6c86', 'fill-opacity': 0.25 }
       },
       // CEA v0.3.3 — the OpenFreeMap planet tileset has no 'landmass' source-layer.
       // Land is implicit: background-color = land, then 'water' fill draws ocean on top.
@@ -136,7 +139,48 @@ function buildMapStyle(lang) {
         type: 'line',
         source: 'openfree',
         'source-layer': 'water',
-        paint: { 'line-color': '#9fb8dc', 'line-width': 1.1, 'line-opacity': 0.95 }
+        paint: { 'line-color': '#a9c4ea', 'line-width': 1.2, 'line-opacity': 0.95 }
+      },
+      {
+        // CEA-002 — Texas county lines (dashed), from zoom 6
+        id: 'county',
+        type: 'line',
+        source: 'txCounties',
+        minzoom: 6,
+        paint: { 'line-color': '#a9b9d3', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.4, 10, 1.0], 'line-opacity': 0.75, 'line-dasharray': [4, 2] }
+      },
+      {
+        // CEA-002 — main roads, from zoom 9
+        id: 'road-primary',
+        type: 'line',
+        source: 'openfree',
+        'source-layer': 'transportation',
+        minzoom: 9,
+        filter: ['==', ['get', 'class'], 'primary'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#9a917f', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.4, 12, 1.2], 'line-opacity': 0.85 }
+      },
+      {
+        // CEA-002 — US highways (trunk), from zoom 7
+        id: 'road-trunk',
+        type: 'line',
+        source: 'openfree',
+        'source-layer': 'transportation',
+        minzoom: 7,
+        filter: ['==', ['get', 'class'], 'trunk'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#bfb39d', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.6, 10, 1.4], 'line-opacity': 0.85 }
+      },
+      {
+        // CEA-002 — interstates (motorway), from zoom 6
+        id: 'road-motorway',
+        type: 'line',
+        source: 'openfree',
+        'source-layer': 'transportation',
+        minzoom: 6,
+        filter: ['==', ['get', 'class'], 'motorway'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#e0d2b8', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.7, 10, 1.9], 'line-opacity': 0.85 }
       },
       {
         id: 'boundary',
@@ -144,7 +188,7 @@ function buildMapStyle(lang) {
         source: 'openfree',
         'source-layer': 'boundary',
         filter: ['==', ['get', 'admin_level'], 2],
-        paint: { 'line-color': '#b3c7e6', 'line-width': 1.6, 'line-opacity': 1 }
+        paint: { 'line-color': '#e8eef8', 'line-width': 1.6, 'line-opacity': 1 }
       },
       {
         // CEA v0.3 Upgrade 5 — state / province boundaries appear at zoom 3+
@@ -154,7 +198,27 @@ function buildMapStyle(lang) {
         'source-layer': 'boundary',
         filter: ['==', ['get', 'admin_level'], 4],
         minzoom: 3,
-        paint: { 'line-color': '#8ea6c8', 'line-width': 1.0, 'line-opacity': 0.95 }
+        paint: { 'line-color': '#c4d3ea', 'line-width': 1.0, 'line-opacity': 0.95 }
+      },
+      {
+        // CEA-002 — highway numbers (I-20, 84 …), from zoom 6
+        id: 'road-ref',
+        type: 'symbol',
+        source: 'openfree',
+        'source-layer': 'transportation_name',
+        minzoom: 6,
+        filter: ['all', ['match', ['get', 'class'], ['motorway', 'trunk'], true, false], ['has', 'ref']],
+        layout: { 'symbol-placement': 'line', 'text-field': ['get', 'ref'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'symbol-spacing': 350 },
+        paint: { 'text-color': '#e2eaf6', 'text-halo-color': '#0a0f1c', 'text-halo-width': 1.6 }
+      },
+      {
+        // CEA-002 — Texas county names, from zoom 7.5
+        id: 'county-labels',
+        type: 'symbol',
+        source: 'txCountyLabels',
+        minzoom: 7.5,
+        layout: { 'text-field': ['upcase', ['concat', ['get', 'name'], ' Co.']], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-letter-spacing': 0.12 },
+        paint: { 'text-color': '#d3deee', 'text-halo-color': '#0a0f1c', 'text-halo-width': 1.2 }
       },
       {
         // CEA v0.3.5 — country labels stay visible at all zooms (kept large at high zoom)
@@ -272,7 +336,7 @@ function buildLightStyle(lang) {
   // background shows through. So:
   //   background-color  = LAND  (cream shows wherever water doesn't draw)
   //   water fill-color  = OCEAN (saturated blue draws on top of cream background)
-  var OCEAN = '#3f78ad';   // deeper, more saturated blue
+  var OCEAN = '#2a5f96';   // deeper, more saturated blue
   var LAND  = '#f4ecd8';   // warm cream/parchment
   var LAND_2 = '#ede2c4';  // slightly darker landuse for variation
 
@@ -293,8 +357,17 @@ function buildLightStyle(lang) {
   setLayer('boundary-state', 'line-color', '#556987');
   setLayer('boundary-state', 'line-width', 1.0);
   setLayer('boundary-state', 'line-opacity', 0.95);
-  setLayer('coast', 'line-color', '#2b4f75');
-  setLayer('coast', 'line-width', 0.8);
+  setLayer('coast', 'line-color', '#13304f');
+  setLayer('coast', 'line-width', 1.0);
+  // CEA-002 — wayfinding (light mode)
+  setLayer('county', 'line-color', '#a8997f');
+  setLayer('road-primary', 'line-color', '#c2bbb0');
+  setLayer('road-trunk', 'line-color', '#9a948b');
+  setLayer('road-motorway', 'line-color', '#7a746c');
+  setLayer('road-ref', 'text-color', '#3a3530');
+  setLayer('road-ref', 'text-halo-color', LAND);
+  setLayer('county-labels', 'text-color', '#86775e');
+  setLayer('county-labels', 'text-halo-color', LAND);
   setLayer('state-labels', 'text-color', '#2a3850');
   setLayer('state-labels', 'text-halo-color', LAND);
   // Country and city labels
@@ -1157,21 +1230,21 @@ function switchTheme(isDark) {
   if (isDark) {
     // CEA v0.3.4 — dark theme: land = warm slate (silhouettes), ocean = near-black.
     // Same paint-stack approach as light: background paints the land, water draws on top.
-    CEA.map.setPaintProperty('background', 'background-color', '#34445f');   // land (warm slate)
-    CEA.map.setPaintProperty('water', 'fill-color', '#03060c');               // deep ocean
-    if (CEA.map.getLayer('landcover')) CEA.map.setPaintProperty('landcover', 'fill-color', '#3a4b68');
-    if (CEA.map.getLayer('landuse')) CEA.map.setPaintProperty('landuse', 'fill-color', '#3a4b68');
-    CEA.map.setPaintProperty('boundary', 'line-color', '#b3c7e6');
+    CEA.map.setPaintProperty('background', 'background-color', '#55667f');   // land (warm slate)
+    CEA.map.setPaintProperty('water', 'fill-color', '#082142');               // deep ocean
+    if (CEA.map.getLayer('landcover')) CEA.map.setPaintProperty('landcover', 'fill-color', '#5b6c86');
+    if (CEA.map.getLayer('landuse')) CEA.map.setPaintProperty('landuse', 'fill-color', '#5b6c86');
+    CEA.map.setPaintProperty('boundary', 'line-color', '#e8eef8');
     CEA.map.setPaintProperty('boundary', 'line-width', 1.6);
     CEA.map.setPaintProperty('boundary', 'line-opacity', 1);
     if (CEA.map.getLayer('boundary-state')) {
-      CEA.map.setPaintProperty('boundary-state', 'line-color', '#8ea6c8');
+      CEA.map.setPaintProperty('boundary-state', 'line-color', '#c4d3ea');
       CEA.map.setPaintProperty('boundary-state', 'line-width', 1.0);
       CEA.map.setPaintProperty('boundary-state', 'line-opacity', 0.95);
     }
     if (CEA.map.getLayer('coast')) {
-      CEA.map.setPaintProperty('coast', 'line-color', '#9fb8dc');
-      CEA.map.setPaintProperty('coast', 'line-width', 1.1);
+      CEA.map.setPaintProperty('coast', 'line-color', '#a9c4ea');
+      CEA.map.setPaintProperty('coast', 'line-width', 1.2);
     }
     CEA.map.setPaintProperty('country-labels', 'text-color', '#f1f5fb');
     CEA.map.setPaintProperty('country-labels', 'text-halo-color', '#0a0f1c');
@@ -1190,7 +1263,7 @@ function switchTheme(isDark) {
   } else {
     // CEA v0.3.3 — high-contrast light theme: cream land background + saturated blue water on top
     CEA.map.setPaintProperty('background', 'background-color', '#f4ecd8');
-    CEA.map.setPaintProperty('water', 'fill-color', '#3f78ad');
+    CEA.map.setPaintProperty('water', 'fill-color', '#2a5f96');
     if (CEA.map.getLayer('landcover')) CEA.map.setPaintProperty('landcover', 'fill-color', '#ede2c4');
     if (CEA.map.getLayer('landuse')) CEA.map.setPaintProperty('landuse', 'fill-color', '#ede2c4');
     CEA.map.setPaintProperty('boundary', 'line-color', '#2b3d58');
@@ -1202,8 +1275,8 @@ function switchTheme(isDark) {
       CEA.map.setPaintProperty('boundary-state', 'line-opacity', 0.95);
     }
     if (CEA.map.getLayer('coast')) {
-      CEA.map.setPaintProperty('coast', 'line-color', '#2b4f75');
-      CEA.map.setPaintProperty('coast', 'line-width', 0.8);
+      CEA.map.setPaintProperty('coast', 'line-color', '#13304f');
+      CEA.map.setPaintProperty('coast', 'line-width', 1.0);
     }
     CEA.map.setPaintProperty('country-labels', 'text-color', '#1a2840');
     CEA.map.setPaintProperty('country-labels', 'text-halo-color', '#f4ecd8');
@@ -1220,6 +1293,21 @@ function switchTheme(isDark) {
       CEA.map.setPaintProperty('town-labels', 'text-halo-color', '#f4ecd8');
     }
   }
+  applyWayfinding(isDark);
+}
+
+// CEA-002 v2 (Nov 23, 2026) — county lines, county names and highways in both themes
+var CEA_WAYFINDING = {
+  dark:  { 'county': ['line-color', '#a9b9d3'], 'road-primary': ['line-color', '#9a917f'], 'road-trunk': ['line-color', '#bfb39d'], 'road-motorway': ['line-color', '#e0d2b8'], 'road-ref': ['text-color', '#e2eaf6', '#0a0f1c'], 'county-labels': ['text-color', '#d3deee', '#0a0f1c'] },
+  light: { 'county': ['line-color', '#a8997f'], 'road-primary': ['line-color', '#c2bbb0'], 'road-trunk': ['line-color', '#9a948b'], 'road-motorway': ['line-color', '#7a746c'], 'road-ref': ['text-color', '#3a3530', '#f4ecd8'], 'county-labels': ['text-color', '#86775e', '#f4ecd8'] }
+};
+function applyWayfinding(isDark) {
+  var set = CEA_WAYFINDING[isDark ? 'dark' : 'light'];
+  Object.keys(set).forEach(function (id) {
+    if (!CEA.map.getLayer(id)) return;
+    CEA.map.setPaintProperty(id, set[id][0], set[id][1]);
+    if (set[id][2]) CEA.map.setPaintProperty(id, 'text-halo-color', set[id][2]);
+  });
 }
 
 // Fly to a project
