@@ -32,16 +32,16 @@
       position: 'center'
     },
     {
-      title: "Project Pipeline",
-      text: "Scroll down in the Layers panel and click <strong>\"Show Pipeline\"</strong> to see 461 proposed US energy projects. Ring color shows approval stage (Applied → Under Construction). <strong>Hover over a pipeline cluster</strong> for a project dropdown.",
-      target: '#btn-pipeline',
+      title: "Proposed Projects",
+      text: "Turn on <strong>Proposed</strong> at the bottom of the Layers list to see 461 proposed projects waiting for grid approval in the US, UK and other countries. The ring color shows the approval stage, from Applied to Under Construction. <strong>Hover over a cluster</strong> for a project list.",
+      target: '.layer-toggle[data-type="pipeline"]',
       position: 'right'
     },
     {
-      title: "Filter the Pipeline",
-      text: "Use the <strong>Type chips</strong> (Wind, Solar, Storage…) and <strong>Stage chips</strong> (Applied, Permitted…) to filter pipeline projects. Download data in CSV, JSON, TXT, or PDF format.",
-      target: ['#pipeline-type-chips', '#btn-pipeline'],
-      position: 'right'
+      title: "Filter by Stage",
+      text: "With Proposed on, click a stage in the <strong>Project Stages</strong> row at the bottom to hide or show it. A hidden stage is faded and struck through. Click it again to bring it back.",
+      target: '#map-bottom-legend',
+      position: 'top'
     },
     {
       title: "Resources",

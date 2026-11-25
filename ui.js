@@ -101,6 +101,14 @@ function buildLayerToggles() {
     + '<span class="layer-label">Substations</span>'
     + '<span class="layer-count" id="count-substation">' + gridSubs + '</span>'
     + '</div>';
+  // CEA-011 — Proposed Projects (the pipeline), off at start
+  var pipeCount = typeof pipelineProjects !== 'undefined' ? pipelineProjects.filter(function(p) { return p.pipeline_status !== 'Cancelled'; }).length : 461; // active only
+  html += '<div class="layer-toggle off" data-type="pipeline" onclick="handlePipelineToggle(this)" title="Proposed projects waiting for grid approval. Ring color shows the approval stage.">'
+    + '<div class="toggle-switch" style="background:conic-gradient(#94a3b8,#fbbf24,#34d399,#4ade80,#38bdf8,#94a3b8)"></div>'
+    + '<span class="layer-icon">&#x1F4CB;</span>'
+    + '<span class="layer-label">Proposed</span>'
+    + '<span class="layer-count" id="count-pipeline">' + pipeCount + '</span>'
+    + '</div>';
   container.innerHTML = html;
 
   // All on/off
@@ -122,6 +130,7 @@ function buildLayerToggles() {
       var el = document.querySelector('.layer-toggle[data-type="' + gt + '"]');
       if (el) el.classList.remove('off');
     });
+    setPipelineOn(true); // CEA-011
     if (typeof syncBottomLegendChips === 'function') syncBottomLegendChips();
     updateStats();
   });
@@ -139,6 +148,7 @@ function buildLayerToggles() {
       var el = document.querySelector('.layer-toggle[data-type="' + gt + '"]');
       if (el) el.classList.add('off');
     });
+    setPipelineOn(false); // CEA-011
     if (typeof syncBottomLegendChips === 'function') syncBottomLegendChips();
     updateStats();
   });
@@ -158,23 +168,47 @@ function buildLayerToggles() {
   setupBottomLegend();
 }
 
+// CEA-011 — the Project Stages row filters the Proposed Projects layer.
+var STAGE_BY_CHIP = { 'applied': 'Applied', 'under-study': 'Under Study', 'agreement': 'Agreement Signed', 'permitted': 'Permitted', 'construction': 'Under Construction' };
+
+function setPipelineOn(on) {
+  if (typeof togglePipelineLayer === 'function') togglePipelineLayer(on);
+  var row = document.querySelector('.layer-toggle[data-type="pipeline"]');
+  if (row) row.classList.toggle('off', !on);
+  if (on && typeof applyPipelineFilter === 'function') applyPipelineFilter();
+  syncBottomLegendChips();
+}
+
+function handlePipelineToggle(el) {
+  setPipelineOn(el.classList.contains('off'));
+}
+
 function setupBottomLegend() {
-  // CEA v0.3.2 — the bottom row is now the PROJECT STAGE legend.
-  // Chips display the regulatory pipeline stage colors. They're informational
-  // legend keys; click-to-filter behavior is queued for v0.2 per the spec.
-  // No event wiring required — hover tooltips come from the title attribute.
   var chips = document.querySelectorAll('.mbl-chip');
   for (var i = 0; i < chips.length; i++) {
-    var lbl = chips[i].querySelector('.mbl-lbl');
-    if (lbl && !chips[i].getAttribute('title')) {
-      chips[i].setAttribute('title', lbl.textContent.trim());
-    }
+    (function(chip) {
+      var lbl = chip.querySelector('.mbl-lbl');
+      chip.setAttribute('title', (chip.getAttribute('title') || (lbl ? lbl.textContent.trim() : '')) + ' (click to show or hide this stage)');
+      chip.addEventListener('click', function() {
+        if (!CEA.pipelineVisible) { setPipelineOn(true); return; } // first click turns Proposed Projects on
+        chip.classList.toggle('stage-off');
+        var on = [];
+        document.querySelectorAll('.mbl-chip').forEach(function(c) {
+          if (!c.classList.contains('stage-off')) on.push(STAGE_BY_CHIP[c.dataset.stage]);
+        });
+        CEA.pipelineStatusFilters = on.length === 5 ? [] : (on.length ? on : ['none']);
+        if (typeof applyPipelineFilter === 'function') applyPipelineFilter();
+      });
+    })(chips[i]);
   }
+  syncBottomLegendChips();
 }
 
 function syncBottomLegendChips() {
-  // v0.3.2: project-stage chips don't sync with energy layers. Kept as a no-op
-  // so existing call sites in handleLayerToggle / All On / All Off don't crash.
+  // CEA-011 — stage chips are dimmed while Proposed Projects is off
+  document.querySelectorAll('.mbl-chip').forEach(function(c) {
+    c.classList.toggle('dimmed', !CEA.pipelineVisible);
+  });
 }
 
 function handleLayerToggle(el, type) {

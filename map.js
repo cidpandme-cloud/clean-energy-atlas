@@ -1622,6 +1622,7 @@ var PIPELINE_STATUS_ORDER = [
 
 function initPipelineData() {
   CEA.pipelineData = typeof pipelineProjects !== 'undefined' ? pipelineProjects : [];
+  CEA.pipelineData = CEA.pipelineData.filter(function(p) { return p.pipeline_status !== 'Cancelled'; }); // CEA-011 — active projects only
 }
 
 function addPipelineLayer() {
@@ -1652,6 +1653,7 @@ function addPipelineLayer() {
     };
   });
 
+  CEA.pipelineFeaturesAll = features; // CEA-011 — kept for the stage filter
   if (map.getSource('pipeline-source')) {
     map.getSource('pipeline-source').setData({ type: 'FeatureCollection', features: features });
     return;
@@ -2217,56 +2219,18 @@ CEA.pipelineTypeFilters   = [];
 CEA.pipelineStatusFilters = [];
 
 function applyPipelineFilter() {
+  // CEA-011 — filter by rebuilding the source data, so clusters and counts stay correct
   var map = CEA.map;
-  if (!map || !map.getLayer('pipeline-dot')) return;
-
+  if (!map || !map.getSource('pipeline-source')) return;
   var tf = CEA.pipelineTypeFilters;
   var sf = CEA.pipelineStatusFilters;
-
-  var typeFilter   = tf.length ? ['in', ['get', 'type'],   ['literal', tf]] : null;
-  var statusFilter = sf.length ? ['in', ['get', 'pipeline_status'], ['literal', sf]] : null;
-
-  var combined;
-  if (typeFilter && statusFilter) {
-    combined = ['all', typeFilter, statusFilter];
-  } else if (typeFilter) {
-    combined = typeFilter;
-  } else if (statusFilter) {
-    combined = statusFilter;
-  } else {
-    combined = null; // show all
-  }
-
-  // When a filter is active, suppress clustering so individual dots are visible.
-  // When no filter, restore clustering by removing the filter override.
-  var filterActive = combined !== null;
-  if (map.getLayer('pipeline-cluster')) {
-    map.setLayoutProperty('pipeline-cluster', 'visibility',
-      (CEA.pipelineVisible && !filterActive) ? 'visible' : 'none');
-  }
-  if (map.getLayer('pipeline-cluster-count')) {
-    map.setLayoutProperty('pipeline-cluster-count', 'visibility',
-      (CEA.pipelineVisible && !filterActive) ? 'visible' : 'none');
-  }
-
-  var dotFilter = combined
-    ? ['all', ['!', ['has', 'point_count']], combined]
-    : ['!', ['has', 'point_count']];
-
-  ['pipeline-ring', 'pipeline-dot'].forEach(function(layerId) {
-    if (map.getLayer(layerId)) {
-      map.setFilter(layerId, dotFilter);
-    }
+  var all = CEA.pipelineFeaturesAll || [];
+  var shown = all.filter(function(f) {
+    var typeOk   = tf.length === 0 || tf.indexOf(f.properties.type) !== -1;
+    var statusOk = sf.length === 0 || sf.indexOf(f.properties.pipeline_status) !== -1;
+    return typeOk && statusOk;
   });
-
-  // Update the filtered count in the stats bar
-  var visibleCount = combined
-    ? CEA.pipelineData.filter(function(p) {
-        var typeOk   = tf.length === 0 || tf.indexOf(p.type) !== -1;
-        var statusOk = sf.length === 0 || sf.indexOf(p.pipeline_status) !== -1;
-        return typeOk && statusOk;
-      }).length
-    : CEA.pipelineData.length;
-  var statsEl = document.getElementById('stat-pipeline');
-  if (statsEl && CEA.pipelineVisible) statsEl.textContent = visibleCount.toLocaleString();
+  map.getSource('pipeline-source').setData({ type: 'FeatureCollection', features: shown });
+  var countEl = document.getElementById('count-pipeline'); // count in the Layers row
+  if (countEl) countEl.textContent = shown.length.toLocaleString();
 }

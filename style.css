@@ -2814,3 +2814,8 @@ a.btn-grid { display: inline-flex; align-items: center; text-decoration: none; c
 #stats-bar .cea-disclaimer { margin-left: auto; margin-right: 96px; /* clear of the Tour button */ font-size: 12px; color: var(--text-primary); gap: 6px; white-space: nowrap; }
 #stats-bar .cea-disclaimer a { color: #fbbf24; font-weight: 700; text-decoration: underline; }
 .theme-light #stats-bar .cea-disclaimer a { color: #92400e; } /* CEA-010 — readable in Light */
+
+/* CEA-011 — Project Stages row: a hidden stage is faded and struck through */
+.mbl-chip.stage-off { opacity: 0.4; }
+.mbl-chip.stage-off .mbl-lbl { text-decoration: line-through; }
+.mbl-chip { cursor: pointer; }
