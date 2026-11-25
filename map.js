@@ -27,7 +27,7 @@ CEA.favorites = [];
 CEA.compareList = [];
 CEA.currentPopup = null;
 CEA.currentLang = 'en';
-CEA.gridVisible = { transmission: true, substation: true };
+CEA.gridVisible = { transmission: false, substation: false }; // CEA-009 — off by default
 
 // Initialize data references
 function initData() {
@@ -47,7 +47,7 @@ function initData() {
   // Inject _type into each record
   Object.keys(CEA.energyTypes).forEach(function(type) {
     CEA.energyTypes[type].data.forEach(function(d) { d._type = type; });
-    CEA.layerVisibility[type] = false; // All energy layers OFF by default
+    CEA.layerVisibility[type] = true; // CEA-009 — all 8 energy layers ON at start (grid and pipeline off)
   });
 }
 
@@ -633,13 +633,14 @@ function initMap() {
     setupGridInteractions();
     setupCountryClickHandler();
 
-    // Enforce initial visibility: hide all energy layers (grid stays visible by default)
+    // CEA-009 — start with all 8 energy layers on; transmission, substations and pipeline start off
     Object.keys(CEA.energyTypes).forEach(function(type) {
-      ['layer-' + type, 'layer-' + type + '-hit', 'layer-' + type + '-cluster', 'layer-' + type + '-cluster-count'].forEach(function(id) { // CEA-007 -hit
-        if (CEA.map.getLayer(id)) CEA.map.setLayoutProperty(id, 'visibility', 'none');
+      var vis = CEA.layerVisibility[type] ? 'visible' : 'none';
+      ['layer-' + type, 'layer-' + type + '-hit', 'layer-' + type + '-cluster', 'layer-' + type + '-cluster-count'].forEach(function(id) {
+        if (CEA.map.getLayer(id)) CEA.map.setLayoutProperty(id, 'visibility', vis);
       });
     });
-    if (CEA.map.getLayer('layer-wind-offshore')) CEA.map.setLayoutProperty('layer-wind-offshore', 'visibility', 'none');
+    if (CEA.map.getLayer('layer-wind-offshore')) CEA.map.setLayoutProperty('layer-wind-offshore', 'visibility', CEA.layerVisibility.wind ? 'visible' : 'none');
 
     if (typeof initUI === 'function') initUI();
     checkUrlForProject();
@@ -916,7 +917,7 @@ function addGridLayers() {
     id: 'transmission-lines',
     type: 'line',
     source: 'transmission-source',
-    layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'visible' },
+    layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' }, // CEA-009
     paint: {
       'line-color': voltageColorExpr(),
       'line-width': voltageWidthExpr(),
@@ -935,7 +936,7 @@ function addGridLayers() {
     type: 'circle',
     source: 'substation-source',
     minzoom: 4,
-    layout: { visibility: 'visible' },
+    layout: { visibility: 'none' }, // CEA-009
     paint: {
       'circle-color': '#ffd93d',
       'circle-radius': 4,
@@ -1357,7 +1358,8 @@ function ceaResetView() {
 // Fly to a project
 function flyToProject(item) {
   if (item && item.lat && item.lng) {
-    CEA.map.flyTo({ center: [item.lng, item.lat], zoom: 8, duration: 1500 });
+    // CEA-009 — never zoom out when opening a project
+    CEA.map.flyTo({ center: [item.lng, item.lat], zoom: Math.max(CEA.map.getZoom(), 8), duration: 1500 });
   }
 }
 

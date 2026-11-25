@@ -604,8 +604,8 @@ body {
   user-select: none;
 }
 .layer-toggle:hover { background: var(--bg-hover); }
-.layer-toggle.off { opacity: 0.4; }
-.layer-toggle.off .toggle-switch { background: var(--bg-tertiary); }
+.layer-toggle.off { opacity: 1; } /* CEA-009 — keep names readable; only the switch shows off */
+.layer-toggle.off .toggle-switch { background: var(--bg-tertiary) !important; }
 .layer-toggle.off .toggle-switch::after { left: 2px; }
 
 .toggle-switch {
@@ -2793,3 +2793,12 @@ a.btn-grid { display: inline-flex; align-items: center; text-decoration: none; c
 .site-about-line { margin-top: 6px !important; }
 #site-about a { color: inherit; text-decoration: underline; }
 #res-panel a.res-link i.res-checked { display: block; font-size: 11.5px; font-style: normal; opacity: .75; margin-top: 2px; }
+
+/* CEA-009 — tour: no blur over the highlighted button; larger, brighter text */
+#cea-tour-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; }
+#cea-tour-text { font-size: 15px; color: #e8ecf2; }
+#cea-tour-title { font-size: 18px; color: #ffffff; }
+/* CEA-009 — Database download buttons */
+.db-dl { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.db-dl-btn { border: 1.5px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); border-radius: 6px; padding: 5px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.db-dl-btn:hover { border-color: #fbbf24; }

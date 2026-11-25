@@ -78,8 +78,9 @@ function buildLayerToggles() {
   Object.keys(CEA.energyTypes).forEach(function(type) {
     var config = CEA.energyTypes[type];
     var count = config.data.length;
-    html += '<div class="layer-toggle off" data-type="' + type + '" onclick="handleLayerToggle(this, \'' + type + '\')">';
-    html += '<div class="toggle-switch" data-color="' + config.color + '" style="background:#2a3a4a"></div>';
+    var on = CEA.layerVisibility[type]; // CEA-009 — switch shows the start state
+    html += '<div class="layer-toggle' + (on ? '' : ' off') + '" data-type="' + type + '" onclick="handleLayerToggle(this, \'' + type + '\')">';
+    html += '<div class="toggle-switch" data-color="' + config.color + '" style="background:' + (on ? config.color : '#2a3a4a') + '"></div>';
     html += '<span class="layer-icon">' + config.icon + '</span>';
     html += '<span class="layer-label">' + config.label + '</span>';
     html += '<span class="layer-count" id="count-' + type + '">' + count + '</span>';
@@ -88,13 +89,13 @@ function buildLayerToggles() {
   // Grid toggles
   var gridLines = typeof transmissionLines !== 'undefined' ? transmissionLines.length : 307;
   var gridSubs = typeof substations !== 'undefined' ? substations.length : 205;
-  html += '<div class="layer-toggle" data-type="transmission" onclick="handleGridToggle(this, \'transmission\')">'
+  html += '<div class="layer-toggle off" data-type="transmission" onclick="handleGridToggle(this, \'transmission\')">'
     + '<div class="toggle-switch" style="background:linear-gradient(135deg,#ff6b6b,#ffd93d,#6bcb77,#4d96ff)"></div>'
     + '<span class="layer-icon">&#x26A1;</span>'
     + '<span class="layer-label">Transmission Lines</span>'
     + '<span class="layer-count" id="count-transmission">' + gridLines + '</span>'
     + '</div>';
-  html += '<div class="layer-toggle" data-type="substation" onclick="handleGridToggle(this, \'substation\')">'
+  html += '<div class="layer-toggle off" data-type="substation" onclick="handleGridToggle(this, \'substation\')">'
     + '<div class="toggle-switch" style="background:#ffd93d"></div>'
     + '<span class="layer-icon">&#x1F50C;</span>'
     + '<span class="layer-label">Substations</span>'
@@ -626,6 +627,64 @@ window.openDatabaseModal = function(presetType) {
   document.getElementById('db-search').oninput = renderDBTable;
   document.getElementById('db-close').onclick = function() { modal.classList.remove('open'); };
   modal.onclick = function(e) { if (e.target === modal) modal.classList.remove('open'); };
+};
+
+// CEA-009 — the rows that match the Database filters (all of them, largest first)
+function ceaDbRows() {
+  var typeFilter = document.getElementById('db-filter-type').value;
+  var statusFilter = document.getElementById('db-filter-status').value;
+  var searchFilter = (document.getElementById('db-search').value || '').toLowerCase();
+  var rows = [];
+  Object.keys(CEA.energyTypes).forEach(function(type) {
+    if (typeFilter && type !== typeFilter) return;
+    var config = CEA.energyTypes[type];
+    config.data.forEach(function(d, i) {
+      if (statusFilter && d.status !== statusFilter) return;
+      if (searchFilter) {
+        var haystack = (d.name + ' ' + d.country + ' ' + (d.owner||'') + ' ' + (d.developer||'')).toLowerCase();
+        if (!haystack.includes(searchFilter)) return;
+      }
+      rows.push({ type: type, idx: i, d: d, config: config });
+    });
+  });
+  rows.sort(function(a, b) { return (b.d.capacity || b.d.power_mw || 0) - (a.d.capacity || a.d.power_mw || 0); });
+  return rows;
+}
+
+// CEA-009 — download the filtered Database as Excel, CSV, JSON or a printable PDF page
+window.ceaDbDownload = function(fmt) {
+  var rows = ceaDbRows();
+  var cols = ['Type', 'Name', 'Country', 'Capacity (MW)', 'Status', 'Year', 'Owner', 'Latitude', 'Longitude'];
+  var data = rows.map(function(r) {
+    var d = r.d;
+    return [r.config.label, d.name || '', d.country || '', (d.capacity || d.power_mw || ''), d.status || '', d.year || '', d.owner || d.operator || d.developer || '', d.lat, d.lng];
+  });
+  var stamp = new Date().toISOString().slice(0, 10);
+  var base = 'Clean_Energy_Atlas_projects_' + stamp;
+  if (fmt === 'xlsx') {
+    if (typeof XLSX === 'undefined') { alert('The Excel tool did not load. Try CSV instead.'); return; }
+    var ws = XLSX.utils.aoa_to_sheet([cols].concat(data));
+    ws['!cols'] = [{wch:14},{wch:40},{wch:16},{wch:14},{wch:22},{wch:8},{wch:30},{wch:11},{wch:11}];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Projects');
+    XLSX.writeFile(wb, base + '.xlsx');
+  } else if (fmt === 'csv') {
+    var q = function(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+    var csv = [cols].concat(data).map(function(r) { return r.map(q).join(','); }).join('\n');
+    downloadFile('\ufeff' + csv, base + '.csv', 'text/csv');
+  } else if (fmt === 'json') {
+    var out = data.map(function(r) { var o = {}; cols.forEach(function(c, i) { o[c] = r[i]; }); return o; });
+    downloadFile(JSON.stringify(out, null, 2), base + '.json', 'application/json');
+  } else if (fmt === 'pdf') {
+    var w = window.open('', '_blank');
+    if (!w) { alert('Allow pop-ups to make the PDF page.'); return; }
+    var h = '<html><head><title>Clean Energy Atlas projects</title><style>body{font-family:Inter,Arial,sans-serif;padding:24px;color:#111}h1{font-size:18px}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#eee}</style></head><body>';
+    h += '<h1>Clean Energy Atlas: ' + data.length.toLocaleString() + ' projects</h1><p>Made ' + stamp + '. Use File, Print, Save as PDF.</p><table><tr>';
+    h += cols.map(function(c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>';
+    h += data.map(function(r) { return '<tr>' + r.map(function(v) { return '<td>' + esc(v == null ? '' : String(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
+    w.document.write(h + '</table></body></html>');
+    w.document.close();
+  }
 };
 
 function renderDBTable() {

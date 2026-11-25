@@ -317,7 +317,7 @@
 
       <div class="help-section">
         <div class="help-section-title">🔌 Transmission Grid</div>
-        <p class="help-text">Shown by default. Includes <strong>307 major transmission lines</strong> color-coded by voltage level, and <strong>205 substations</strong>.</p>
+        <p class="help-text">Off by default. Turn it on in the Layers panel. It shows <strong>307 major transmission lines</strong> color-coded by voltage level, and <strong>205 substations</strong>. These are major lines only, not the full grid. For the full grid, see Open Infrastructure Map in Resources.</p><!-- CEA-009 -->
         <div class="help-voltage-list">
           <div class="help-layer-item"><span class="help-dot" style="background:#ef4444"></span>Ultra High Voltage (500kV+)</div>
           <div class="help-layer-item"><span class="help-dot" style="background:#f97316"></span>Extra High Voltage (345–499kV)</div>
@@ -374,7 +374,7 @@
       </div>
 
       <div class="help-download">
-        <a href="/CEA_QuickGuide_April2026.pdf" download class="help-download-btn">
+        <a href="CEA_QuickGuide_April2026.pdf" target="_blank" rel="noopener" class="help-download-btn"><!-- CEA-009 -->
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Download User Guide (PDF)
         </a>
@@ -451,6 +451,13 @@
         </select>
         <input type="text" id="db-search" class="db-search-input" placeholder="Filter by name, country, owner...">
         <span id="db-count" class="db-count"></span>
+        <!-- CEA-009 — download every row that matches the filters -->
+        <span class="db-dl">Download:
+          <button type="button" class="db-dl-btn" onclick="ceaDbDownload('xlsx')">Excel</button>
+          <button type="button" class="db-dl-btn" onclick="ceaDbDownload('csv')">CSV</button>
+          <button type="button" class="db-dl-btn" onclick="ceaDbDownload('json')">JSON</button>
+          <button type="button" class="db-dl-btn" onclick="ceaDbDownload('pdf')">PDF</button>
+        </span>
       </div>
       <button id="db-close" class="db-close-btn">&times;</button>
     </div>
@@ -492,6 +499,7 @@
   <script src="data/meta.js"></script>
   <script src="data/resources.js"></script>
   <script src="data/site_about.js"></script><!-- CEA-008 -->
+  <script src="vendor/xlsx.mini.min.js"></script><!-- CEA-009 SheetJS 0.20.3, Apache 2.0 -->
   <script src="ui.js"></script>
   <script src="tour.js"></script>
   <script src="feedback.js"></script>
