@@ -655,13 +655,17 @@ function renderDBTable() {
     });
   });
 
-  countEl.textContent = rows.length + ' projects';
+  // CEA-006 — largest first, so 'All Types' shows every type, not only the first one
+  rows.sort(function(a, b) { return (b.d.capacity || b.d.power_mw || 0) - (a.d.capacity || a.d.power_mw || 0); });
+  countEl.textContent = rows.length.toLocaleString() + ' projects' + (rows.length > 500 ? ' (largest 500 shown)' : '');
 
   var statusColors = {
     'Operational': '#4ade80',
     'Under Construction': '#fbbf24',
     'Planned': '#94a3b8',
-    'Decommissioned': '#f87171'
+    'Decommissioned': '#f87171',
+    'Approvals pending': '#cbd5e1', 'Approved': '#a7f3d0', 'Built, testing': '#38bdf8', // CEA-006 — EIA labels
+    'Under construction (up to 50%)': '#fbbf24', 'Under construction (over 50%)': '#f59e0b'
   };
 
   tbody.innerHTML = rows.slice(0, 500).map(function(r) {
@@ -671,7 +675,7 @@ function renderDBTable() {
     var sc = statusColors[d.status] || '#94a3b8';
     return '<tr onclick="selectSearchResult(\'' + r.type + '\',' + r.idx + ');document.getElementById(\'database-modal\').classList.remove(\'open\')">'
       + '<td class="td-type"><span style="color:' + r.config.color + '">' + r.config.icon + ' ' + r.config.label + '</span></td>'
-      + '<td class="td-name">' + (d.name || '—') + '</td>'
+      + '<td class="td-name">' + esc(d.name || '—') + '</td>'
       + '<td>' + (d.country || '—') + '</td>'
       + '<td class="td-cap">' + capStr + '</td>'
       + '<td class="td-status"><span class="db-status-dot" style="background:' + sc + '"></span>' + (d.status || '—') + '</td>'

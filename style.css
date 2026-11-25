@@ -25,7 +25,7 @@
   --color-nuclear: #a78bfa;
   --color-hydrogen: #34d399;
   --color-storage: #fb7185;
-  --color-datacenter: #94a3b8;
+  --color-datacenter: #e879f9; /* CEA-006 */
 
   /* Typography */
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;

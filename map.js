@@ -14,7 +14,7 @@ CEA.energyTypes = {
   nuclear:     { label: 'Nuclear',      icon: '⚛️', color: '#a78bfa', data: null, field: 'capacity' },
   hydrogen:    { label: 'Hydrogen',     icon: '🔵', color: '#34d399', data: null, field: 'capacity' },
   storage:     { label: 'Storage',      icon: '🔋', color: '#fb7185', data: null, field: 'capacity' },
-  datacenter:  { label: 'Data Centers', icon: '🖥️', color: '#94a3b8', data: null, field: 'power_mw' }
+  datacenter:  { label: 'Data Centers', icon: '🖥️', color: '#e879f9', data: null, field: 'power_mw' } // CEA-006: brighter than state and county lines
 };
 
 // State
@@ -989,9 +989,21 @@ function toggleGridLayer(type, visible) {
 function setupGridInteractions() {
   var map = CEA.map;
 
+  // CEA-006 — project dots and clusters win over grid lines under the mouse
+  function energyAt(pt) {
+    var ids = [];
+    Object.keys(CEA.energyTypes).forEach(function(t) {
+      ['layer-' + t, 'layer-' + t + '-cluster'].forEach(function(id) {
+        if (map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none') ids.push(id);
+      });
+    });
+    return ids.length > 0 && map.queryRenderedFeatures(pt, { layers: ids }).length > 0;
+  }
+
   // Transmission line click
   map.on('click', 'transmission-lines', function(e) {
     if (!e.features || !e.features.length) return;
+    if (energyAt(e.point)) return; // CEA-006
     var p = e.features[0].properties;
     var typeLabel = p.type || 'AC';
     var colorMap = { 'HVDC': '#ff6b6b', 'UHVDC': '#ff6b6b' };
@@ -1017,6 +1029,7 @@ function setupGridInteractions() {
   // Substation click
   map.on('click', 'substations-layer', function(e) {
     if (!e.features || !e.features.length) return;
+    if (energyAt(e.point)) return; // CEA-006
     var p = e.features[0].properties;
     var html = '<div class="popup-name"><span class="popup-type-dot" style="background:#ffd93d"></span>' + esc(p.name) + '</div>';
     html += '<div class="popup-meta">';
@@ -1041,6 +1054,7 @@ function setupGridInteractions() {
   // Hover tooltip for transmission lines
   map.on('mousemove', 'transmission-lines', function(e) {
     if (!e.features || !e.features.length) return;
+    if (energyAt(e.point)) return; // CEA-006
     var p = e.features[0].properties;
     var vkv = p.voltage_kv || 0;
     var typeLabel = p.type || 'AC';
@@ -1055,14 +1069,16 @@ function setupGridInteractions() {
       .setLngLat(e.lngLat)
       .setHTML(html)
       .addTo(map);
+    CEA.currentPopupOwner = 'grid'; // CEA-006
   });
   map.on('mouseleave', 'transmission-lines', function() {
-    if (CEA.currentPopup) { CEA.currentPopup.remove(); CEA.currentPopup = null; }
+    if (CEA.currentPopup && CEA.currentPopupOwner === 'grid') { CEA.currentPopup.remove(); CEA.currentPopup = null; } // CEA-006
   });
 
   // Hover tooltip for substations
   map.on('mousemove', 'substations-layer', function(e) {
     if (!e.features || !e.features.length) return;
+    if (energyAt(e.point)) return; // CEA-006
     var p = e.features[0].properties;
     var html = '<div class="popup-name"><span class="popup-type-dot" style="background:#ffd93d"></span>' + esc(p.name) + '</div>';
     html += '<div class="popup-meta"><span>' + p.voltage_kv + ' kV · ' + esc(p.country) + '</span></div>';
@@ -1071,9 +1087,10 @@ function setupGridInteractions() {
       .setLngLat(e.lngLat)
       .setHTML(html)
       .addTo(map);
+    CEA.currentPopupOwner = 'grid'; // CEA-006
   });
   map.on('mouseleave', 'substations-layer', function() {
-    if (CEA.currentPopup) { CEA.currentPopup.remove(); CEA.currentPopup = null; }
+    if (CEA.currentPopup && CEA.currentPopupOwner === 'grid') { CEA.currentPopup.remove(); CEA.currentPopup = null; } // CEA-006
   });
 }
 
@@ -1198,22 +1215,53 @@ function setupInteractions() {
         .setLngLat(e.lngLat)
         .setHTML(html)
         .addTo(map);
+      CEA.currentPopupOwner = 'energy'; // CEA-006
     });
 
     map.on('mouseleave', layerId, function() {
-      if (CEA.currentPopup) { CEA.currentPopup.remove(); CEA.currentPopup = null; }
+      if (CEA.currentPopup && CEA.currentPopupOwner === 'energy') { CEA.currentPopup.remove(); CEA.currentPopup = null; } // CEA-006
     });
   });
 
   // Click cluster → jump straight to fully expanded zoom in one click
   clusterLayers.forEach(function(clusterId) {
+    // CEA-006 — zoom only as far as needed to split this group
     map.on('click', clusterId, function(e) {
       var features = map.queryRenderedFeatures(e.point, { layers: [clusterId] });
       if (!features.length) return;
-      map.easeTo({ center: features[0].geometry.coordinates, zoom: 9, duration: 800 });
+      var f = features[0], src = map.getSource(clusterId.replace('layer-', 'src-').replace('-cluster', ''));
+      Promise.resolve(src.getClusterExpansionZoom(f.properties.cluster_id)).then(function(z) {
+        map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(Math.max(z, map.getZoom() + 1), 12), duration: 800 });
+      }).catch(function() { map.easeTo({ center: f.geometry.coordinates, zoom: 9, duration: 800 }); });
     });
     map.on('mouseenter', clusterId, function() { map.getCanvas().style.cursor = 'pointer'; });
-    map.on('mouseleave', clusterId, function() { map.getCanvas().style.cursor = ''; });
+    map.on('mouseleave', clusterId, function() {
+      map.getCanvas().style.cursor = '';
+      if (CEA.currentPopup && CEA.currentPopupOwner === 'cluster') { CEA.currentPopup.remove(); CEA.currentPopup = null; }
+    });
+    // CEA-006 — hovering a group lists the projects in it
+    map.on('mousemove', clusterId, function(e) {
+      if (!e.features || !e.features.length) return;
+      var f = e.features[0], cid = f.properties.cluster_id, n = f.properties.point_count;
+      if (CEA._hoverCluster === clusterId + ':' + cid && CEA.currentPopup) return;
+      CEA._hoverCluster = clusterId + ':' + cid;
+      var type = clusterId.replace('layer-', '').replace('-cluster', '');
+      var config = CEA.energyTypes[type] || { color: '#94a3b8', icon: '⚡', label: type };
+      Promise.resolve(map.getSource('src-' + type).getClusterLeaves(cid, 6, 0)).then(function(leaves) {
+        if (CEA._hoverCluster !== clusterId + ':' + cid) return;
+        var html = '<div class="popup-name"><span class="popup-type-dot" style="background:' + config.color + '"></span>' + n + ' ' + esc(config.label) + ' projects here</div><div class="popup-meta">';
+        (leaves || []).slice(0, 5).forEach(function(l) {
+          var c = l.properties.capacity || 0;
+          html += '<span>' + esc(l.properties.name || 'Project') + (c > 0 ? ' · ' + formatNum(c) + ' MW' : '') + '</span>';
+        });
+        if (n > 5) html += '<span>and ' + (n - 5) + ' more</span>';
+        html += '<span><em>Click to zoom in</em></span></div>';
+        if (CEA.currentPopup) CEA.currentPopup.remove();
+        CEA.currentPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14 })
+          .setLngLat(f.geometry.coordinates).setHTML(html).addTo(map);
+        CEA.currentPopupOwner = 'cluster';
+      }).catch(function() {});
+    });
   });
 }
 
