@@ -63,7 +63,7 @@
     },
     {
       title: "More Controls",
-      text: "<strong>🌙 Theme</strong> — toggle dark/light mode<br><strong>🔥 Heatmap</strong> — wind energy density overlay<br><strong>🔗 DC Links</strong> — data center connections<br><strong>🗄️ Database</strong> — browse all projects in a searchable table",
+      text: "<strong>🌙 Theme</strong> — toggle dark/light mode<br><strong>🔥 Heatmap</strong> — wind energy density overlay<br><strong>🏢 Data centers</strong> — hover or click one to see the closest clean power (distance only)<br><strong>🗄️ Database</strong> — browse all projects in a searchable table",
       target: '#theme-toggle',
       position: 'left'
     },

@@ -148,13 +148,7 @@ function buildLayerToggles() {
     this.classList.toggle('active', CEA.heatmapOn);
   });
 
-  // Connections toggle
-  document.getElementById('btn-connections').addEventListener('click', function() {
-    CEA.connectionsOn = !CEA.connectionsOn;
-    toggleConnections(CEA.connectionsOn);
-    this.classList.toggle('active', CEA.connectionsOn);
-  });
-  document.getElementById('btn-connections').classList.add('active');
+
 
   // CEA v0.3 Upgrade 6 — Bottom legend chip click handlers.
   // Clicking a chip toggles that energy type's layer visibility, mirroring the
@@ -588,7 +582,6 @@ function setupLayerTooltips() {
     'btn-all-on':      'Turn all energy layers on',
     'btn-all-off':     'Turn all energy layers off',
     'btn-heatmap':     'Toggle wind density heat overlay',
-    'btn-connections': 'Toggle data center fiber connections',
     'btn-pipeline':    'Show/hide proposed projects seeking grid approval',
     'theme-toggle':    'Switch dark / light mode',
     'resources-toggle': 'Outside grid maps, databases and news',
@@ -714,6 +707,8 @@ function setupQuickWins() {
   var btn = document.getElementById('resources-toggle');
   if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); panel.classList.toggle('open'); });
   panel.querySelector('.res-close').addEventListener('click', function () { panel.classList.remove('open'); });
+  // CEA-007 — a click anywhere outside the panel (for example on the map) closes it
+  document.addEventListener('click', function (e) { if (panel.classList.contains('open') && !panel.contains(e.target) && !(btn && btn.contains(e.target))) panel.classList.remove('open'); });
 }
 
 // CEA-005 — About the data: stage meanings, sources and credits, how we use the data (text in data/about.js)
@@ -741,9 +736,12 @@ function setupAbout() {
   var btn = document.getElementById('about-data-btn');
   if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); ceaOpenAbout(e); });
   panel.querySelector('.res-close').addEventListener('click', function () { panel.classList.remove('open'); });
+  // CEA-007 — a click anywhere outside the panel closes it
+  document.addEventListener('click', function (e) { if (panel.classList.contains('open') && !panel.contains(e.target)) panel.classList.remove('open'); });
 }
 function ceaOpenAbout(e) {
   if (e && e.preventDefault) e.preventDefault();
+  if (e && e.stopPropagation) e.stopPropagation(); // CEA-007: the opening click must not close it
   var p = document.getElementById('about-panel'); if (!p) return;
   var rp = document.getElementById('res-panel'); if (rp) rp.classList.remove('open');
   p.classList.add('open'); p.scrollTop = 0;

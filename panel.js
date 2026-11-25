@@ -114,6 +114,11 @@ function openDetailPanel(item, type) {
         html += field('Cooling', formatType(item.cooling) || dc);
         html += field('Renewable %', item.renewable_pct !== undefined ? item.renewable_pct + '%' : dc);
         html += field('PPA Status', item.ppa_clean_energy !== undefined ? (item.ppa_clean_energy ? '✅ Active' : '❌ None') : dc);
+        // CEA-007 — closest clean power (distance only); a click goes to that project
+        var cl = (typeof closestCleanPower === 'function') ? closestCleanPower(item) : [];
+        var clh = cl.length ? '' : 'None of 50 MW or more within 300 mi';
+        cl.forEach(function(c) { clh += '<button class="clean-near-btn" onclick="ceaGoClean(\'' + c.type + '\',' + c.idx + ')">' + esc(CEA.energyTypes[c.type].label) + ': ' + esc(c.name) + ', ' + formatNum(c.mw) + ' MW, ' + Math.round(c.mi) + ' mi</button>'; });
+        html += field('Closest clean power (distance only)', clh, false, true);
         break;
       default:
         html += field('Details', dc);
@@ -155,6 +160,14 @@ function openDetailPanel(item, type) {
 
   panel.classList.add('open');
   flyToProject(item);
+}
+
+// CEA-007 — open a nearby clean power project from a data center panel (turns its layer on if needed)
+function ceaGoClean(type, idx) {
+  var it = CEA.energyTypes[type] && CEA.energyTypes[type].data[idx];
+  if (!it) return;
+  if (!CEA.layerVisibility[type]) { var el = document.querySelector('.layer-toggle[data-type=' + type + ']'); if (el) handleLayerToggle(el, type); }
+  openDetailPanel(it, type);
 }
 
 function closeDetailPanel() {

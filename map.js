@@ -21,7 +21,7 @@ CEA.energyTypes = {
 CEA.map = null;
 CEA.layerVisibility = {};
 CEA.heatmapOn = false;
-CEA.connectionsOn = true;
+CEA.connectionsOn = false; // CEA-007: lines removed; see closestCleanPower
 CEA.dcConnections = [];
 CEA.favorites = [];
 CEA.compareList = [];
@@ -397,37 +397,26 @@ function buildLightStyle(lang) {
   return style;
 }
 
-// Pre-compute data center connections
-function computeDCConnections() {
-  CEA.dcConnections = [];
-  var dcs = CEA.energyTypes.datacenter.data;
-  // Build combined renewable list (wind + solar + hydro)
-  var renewables = [];
-  ['wind', 'solar', 'hydro'].forEach(function(t) {
-    CEA.energyTypes[t].data.forEach(function(d, i) {
-      if (d.lat && d.lng) renewables.push({ lat: d.lat, lng: d.lng, type: t, idx: i });
+// CEA-007 — the 3 closest wind, solar or hydro projects of 50 MW or more within 300 miles of a data center (distance only)
+function closestCleanPower(dc) {
+  if (!dc || !dc.lat || !dc.lng) return [];
+  if (dc._clean) return dc._clean;
+  if (!CEA._cleanList) {
+    CEA._cleanList = [];
+    ['wind', 'solar', 'hydro'].forEach(function(t) {
+      CEA.energyTypes[t].data.forEach(function(d, i) {
+        if (d.lat && d.lng && (d.capacity || 0) >= 50) CEA._cleanList.push({ d: d, type: t, idx: i });
+      });
     });
-  });
-
-  for (var i = 0; i < dcs.length; i++) {
-    var dc = dcs[i];
-    if (!dc.lat || !dc.lng) continue;
-    // Find nearest renewables within 500km
-    var nearby = [];
-    for (var j = 0; j < renewables.length; j++) {
-      var r = renewables[j];
-      var dist = haversine(dc.lat, dc.lng, r.lat, r.lng);
-      if (dist <= 500) nearby.push({ dist: dist, r: r });
-    }
-    nearby.sort(function(a, b) { return a.dist - b.dist; });
-    var top2 = nearby.slice(0, 2);
-    for (var k = 0; k < top2.length; k++) {
-      CEA.dcConnections.push([
-        [dc.lng, dc.lat],
-        [top2[k].r.lng, top2[k].r.lat]
-      ]);
-    }
   }
+  var near = [];
+  CEA._cleanList.forEach(function(c) {
+    var mi = haversine(dc.lat, dc.lng, c.d.lat, c.d.lng) * 0.621371;
+    if (mi <= 300) near.push({ name: c.d.name, type: c.type, idx: c.idx, mw: c.d.capacity, mi: mi });
+  });
+  near.sort(function(a, b) { return a.mi - b.mi; });
+  dc._clean = near.slice(0, 3);
+  return dc._clean;
 }
 
 // CEA v0.3 Upgrade 5 — You-are-here indicator
@@ -637,8 +626,6 @@ function initMap() {
     updateLoadingStatus('Loading energy data...', 60);
 
     addAllLayers();
-    computeDCConnections();
-    addConnectionLayer();
     addGridLayers();
     initPipelineData();
     addPipelineLayer();
@@ -648,11 +635,10 @@ function initMap() {
 
     // Enforce initial visibility: hide all energy layers (grid stays visible by default)
     Object.keys(CEA.energyTypes).forEach(function(type) {
-      ['layer-' + type, 'layer-' + type + '-cluster', 'layer-' + type + '-cluster-count'].forEach(function(id) {
+      ['layer-' + type, 'layer-' + type + '-hit', 'layer-' + type + '-cluster', 'layer-' + type + '-cluster-count'].forEach(function(id) { // CEA-007 -hit
         if (CEA.map.getLayer(id)) CEA.map.setLayoutProperty(id, 'visibility', 'none');
       });
     });
-    if (CEA.map.getLayer('layer-dc-connections')) CEA.map.setLayoutProperty('layer-dc-connections', 'visibility', 'none');
     if (CEA.map.getLayer('layer-wind-offshore')) CEA.map.setLayoutProperty('layer-wind-offshore', 'visibility', 'none');
 
     if (typeof initUI === 'function') initUI();
@@ -751,6 +737,19 @@ function addAllLayers() {
       });
     }
 
+    // CEA-007 — invisible 44 px hover target around every dot (Hands rule 12)
+    map.addLayer({
+      id: layerId + '-hit',
+      type: 'circle',
+      source: srcId,
+      filter: ['!', ['has', 'point_count']],
+      paint: {
+        'circle-radius': ['max', 22, ['+', ['get', 'markerSize'], 10]],
+        'circle-color': '#000000',
+        'circle-opacity': 0
+      }
+    });
+
     // Offshore wind ring layer
     if (type === 'wind') {
       map.addLayer({
@@ -811,30 +810,6 @@ function addWindHeatmap() {
       ],
       'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 14, 2, 22, 5, 36, 9, 60, 12, 80],
       'heatmap-opacity': 0
-    }
-  });
-}
-
-function addConnectionLayer() {
-  var features = CEA.dcConnections.map(function(coords) {
-    return {
-      type: 'Feature',
-      geometry: { type: 'LineString', coordinates: coords }
-    };
-  });
-
-  CEA.map.addSource('src-dc-connections', {
-    type: 'geojson',
-    data: { type: 'FeatureCollection', features: features }
-  });
-
-  CEA.map.addLayer({
-    id: 'layer-dc-connections',
-    type: 'line',
-    source: 'src-dc-connections',
-    paint: {
-      'line-color': 'rgba(100, 120, 160, 0.6)',
-      'line-width': 0.5
     }
   });
 }
@@ -993,7 +968,7 @@ function setupGridInteractions() {
   function energyAt(pt) {
     var ids = [];
     Object.keys(CEA.energyTypes).forEach(function(t) {
-      ['layer-' + t, 'layer-' + t + '-cluster'].forEach(function(id) {
+      ['layer-' + t, 'layer-' + t + '-hit', 'layer-' + t + '-cluster'].forEach(function(id) { // CEA-007 -hit
         if (map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none') ids.push(id);
       });
     });
@@ -1101,15 +1076,9 @@ function toggleLayer(type, visible) {
   CEA.layerVisibility[type] = visible;
   var vis = visible ? 'visible' : 'none';
   var map = CEA.map;
-  ['layer-' + type, 'layer-' + type + '-cluster', 'layer-' + type + '-cluster-count'].forEach(function(id) {
+  ['layer-' + type, 'layer-' + type + '-hit', 'layer-' + type + '-cluster', 'layer-' + type + '-cluster-count'].forEach(function(id) { // CEA-007 -hit
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
   });
-  // Connection lines linked to datacenter layer
-  if (type === 'datacenter') {
-    if (map.getLayer('layer-dc-connections')) {
-      map.setLayoutProperty('layer-dc-connections', 'visibility', (visible && CEA.connectionsOn) ? 'visible' : 'none');
-    }
-  }
   // Offshore wind ring layer
   if (type === 'wind' && map.getLayer('layer-wind-offshore')) {
     map.setLayoutProperty('layer-wind-offshore', 'visibility', visible ? 'visible' : 'none');
@@ -1123,17 +1092,6 @@ function toggleHeatmap(on) {
   CEA.map.setPaintProperty('layer-wind-heatmap', 'heatmap-opacity', on ? 0.85 : 0);
 }
 
-function toggleConnections(on) {
-  CEA.connectionsOn = on;
-  // v0.3.4: DC Links no longer requires Data Centers layer to be toggled on first.
-  // The connection lines render whenever the user requests them — they're a separate
-  // visualization from the data-center markers.
-  var vis = on ? 'visible' : 'none';
-  if (CEA.map.getLayer('layer-dc-connections')) {
-    CEA.map.setLayoutProperty('layer-dc-connections', 'visibility', vis);
-  }
-}
-
 // Map interactions
 function setupInteractions() {
   var map = CEA.map;
@@ -1144,14 +1102,27 @@ function setupInteractions() {
     clusterLayers.push('layer-' + type + '-cluster');
   });
 
+  // CEA-007 — pick the dot nearest the mouse; a group under the mouse wins
+  function nearestDot(e) {
+    if (map.queryRenderedFeatures(e.point, { layers: clusterLayers.filter(function(id) { return map.getLayer(id); }) }).length) return null;
+    var best = null, bd = Infinity;
+    e.features.forEach(function(f) {
+      var q = map.project(f.geometry.coordinates), d = (q.x - e.point.x) * (q.x - e.point.x) + (q.y - e.point.y) * (q.y - e.point.y);
+      if (d < bd) { bd = d; best = f; }
+    });
+    return best;
+  }
+
   // Click unclustered
   allLayers.forEach(function(layerId) {
     // Derive type from layer ID as authoritative fallback
     var layerType = layerId.replace('layer-', '');
+    var hitId = layerId + '-hit'; // CEA-007
 
-    map.on('click', layerId, function(e) {
+    map.on('click', hitId, function(e) {
       if (!e.features || !e.features.length) return;
-      var f = e.features[0];
+      var f = nearestDot(e); // CEA-007
+      if (!f) return;
       // Use property _type; fall back to layer-derived type for robustness
       var type = f.properties._type || layerType;
       var idx  = typeof f.properties.idx !== 'undefined' ? f.properties.idx : null;
@@ -1190,13 +1161,14 @@ function setupInteractions() {
       }
     });
 
-    map.on('mouseenter', layerId, function() { map.getCanvas().style.cursor = 'pointer'; });
-    map.on('mouseleave', layerId, function() { map.getCanvas().style.cursor = ''; });
+    map.on('mouseenter', hitId, function() { map.getCanvas().style.cursor = 'pointer'; }); // CEA-007
+    map.on('mouseleave', hitId, function() { map.getCanvas().style.cursor = ''; });
 
     // Hover popup
-    map.on('mousemove', layerId, function(e) {
+    map.on('mousemove', hitId, function(e) { // CEA-007
       if (!e.features || !e.features.length) return;
-      var f = e.features[0];
+      var f = nearestDot(e); // CEA-007
+      if (!f) return;
       var type = f.properties._type || layerType;
       var config = CEA.energyTypes[type] || { color: '#94a3b8', icon: '⚡', label: type };
       var cap = f.properties.capacity || 0;
@@ -1208,17 +1180,24 @@ function setupInteractions() {
       html += '<div class="popup-meta">';
       html += '<span>' + config.icon + ' ' + config.label + (country ? ' · ' + esc(country) : '') + '</span>';
       html += '<span>' + (cap > 0 ? formatNum(cap) + ' ' + unit : '') + (status ? (cap > 0 ? ' · ' : '') + esc(status) : '') + '</span>';
+      if (type === 'datacenter') { // CEA-007 — closest clean power, distance only
+        var dcItem = (typeof f.properties.idx !== 'undefined') ? CEA.energyTypes.datacenter.data[f.properties.idx] : { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
+        var cl = closestCleanPower(dcItem);
+        html += '<span><b>Closest clean power (distance only)</b></span>';
+        if (!cl.length) html += '<span>None of 50 MW or more within 300 mi</span>';
+        cl.forEach(function(c) { html += '<span>' + esc(CEA.energyTypes[c.type].label) + ': ' + esc(c.name) + ', ' + formatNum(c.mw) + ' MW, ' + Math.round(c.mi) + ' mi</span>'; });
+      }
       html += '</div>';
 
       if (CEA.currentPopup) CEA.currentPopup.remove();
       CEA.currentPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 })
-        .setLngLat(e.lngLat)
+        .setLngLat(f.geometry.coordinates) // CEA-007: popup sits on the dot
         .setHTML(html)
         .addTo(map);
       CEA.currentPopupOwner = 'energy'; // CEA-006
     });
 
-    map.on('mouseleave', layerId, function() {
+    map.on('mouseleave', hitId, function() { // CEA-007
       if (CEA.currentPopup && CEA.currentPopupOwner === 'energy') { CEA.currentPopup.remove(); CEA.currentPopup = null; } // CEA-006
     });
   });
@@ -1529,6 +1508,7 @@ function setupCountryClickHandler() {
     var markerLayerIds = [];
     Object.keys(CEA.energyTypes).forEach(function(type) {
       markerLayerIds.push('layer-' + type);
+      markerLayerIds.push('layer-' + type + '-hit'); // CEA-007
       markerLayerIds.push('layer-' + type + '-cluster');
     });
     markerLayerIds.push('transmission-lines');

@@ -2783,3 +2783,6 @@ a.btn-grid { display: inline-flex; align-items: center; text-decoration: none; c
 #about-panel ul { margin: 0; padding-left: 18px; font-size: 13px; }
 #about-panel .res-close { position: absolute; top: 12px; right: 12px; border: 1.5px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; font-size: 16px; }
 .about-link { color: inherit; text-decoration: underline; }
+/* CEA-007 — closest clean power buttons in the data center panel (44 px, Hands rule 12) */
+.clean-near-btn { display: block; width: 100%; min-height: 44px; margin: 4px 0; padding: 8px 10px; text-align: left; font-family: var(--font-body); font-size: 13px; line-height: 1.35; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-primary); cursor: pointer; }
+.clean-near-btn:hover, .clean-near-btn:focus-visible { background: var(--bg-hover); outline: 2px solid var(--color-solar); outline-offset: 1px; }

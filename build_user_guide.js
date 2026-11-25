@@ -85,7 +85,7 @@ row('Energy types', 'Toggle Wind, Solar, Hydro, Geothermal, Nuclear, Hydrogen, S
 row('Grid', 'Transmission Lines and Substations are on by default. The bottom strip reads "GRID 307 lines | 205 sub" globally.');
 row('All On / All Off', 'Two buttons at the bottom of the rail flip every layer at once.');
 row('Heatmap', 'Density overlay combining wind + solar + hydro. Useful at world-zoom to see global concentration.');
-row('DC Links', 'Draws fiber-style connections from each data center to nearby renewables. Works without Data Centers being toggled on.');
+row('Closest clean power', 'Hover or click a data center to see the 3 closest wind, solar or hydro projects of 50 MW or more within 300 miles. Distance only: not power lines or contracts. Click a name in the panel to go to that project.');
 
 section('Map controls');
 row('Pan & zoom', 'Click-drag to pan. Mouse-wheel or +/− buttons (lower right) to zoom. The pin badge at top-left shows your current center, country and zoom level.');
