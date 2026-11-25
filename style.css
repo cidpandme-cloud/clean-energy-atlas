@@ -2786,3 +2786,10 @@ a.btn-grid { display: inline-flex; align-items: center; text-decoration: none; c
 /* CEA-007 — closest clean power buttons in the data center panel (44 px, Hands rule 12) */
 .clean-near-btn { display: block; width: 100%; min-height: 44px; margin: 4px 0; padding: 8px 10px; text-align: left; font-family: var(--font-body); font-size: 13px; line-height: 1.35; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-primary); cursor: pointer; }
 .clean-near-btn:hover, .clean-near-btn:focus-visible { background: var(--bg-hover); outline: 2px solid var(--color-solar); outline-offset: 1px; }
+/* CEA-008 — About Clean Energy Atlas (top of Help) and Resources check dates */
+.site-about-head { font-size: 12.5px; font-weight: 700; margin: 12px 0 4px; color: #e2e8f0; } /* Help panel is dark in both themes */
+.site-about-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: rgba(200,220,240,0.85); }
+.site-about-list li { margin-bottom: 3px; }
+.site-about-line { margin-top: 6px !important; }
+#site-about a { color: inherit; text-decoration: underline; }
+#res-panel a.res-link i.res-checked { display: block; font-size: 11.5px; font-style: normal; opacity: .75; margin-top: 2px; }

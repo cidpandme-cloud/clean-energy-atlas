@@ -1889,7 +1889,7 @@ function showPipelineDetail(p) {
     '<div class="detail-item"><div class="detail-label">Data Source</div><div class="detail-value">FERC / ' + esc(p.iso) + ' Queue</div></div>' +
   '</div>' +
 
-  '<div class="pipeline-disclaimer">⚠️ Pipeline data sourced from public ISO interconnection queues. Project status may change — active queue does not guarantee construction. Last updated: ' + new Date().toLocaleDateString() + '</div>';
+  '<div class="pipeline-disclaimer">⚠️ Pipeline data sourced from public ISO interconnection queues. Project status may change — active queue does not guarantee construction. Grid-queue data as of April 10, 2026.</div>'; // CEA-008: was today's date
 
   // Open the standard detail panel
   var panel = document.getElementById('detail-panel');

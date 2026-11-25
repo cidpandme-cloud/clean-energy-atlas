@@ -10,6 +10,7 @@ function initUI() {
   setupLayerPanelCollapse();
   setupQuickWins(); // CEA-003 — date badge and Resources (News tab removed)
   setupAbout(); // CEA-005 — About the data panel
+  setupSiteAbout(); // CEA-008 — About Clean Energy Atlas, top of Help
   setupPipelineToggle();
   setupKeyboardShortcuts();
   updateStats();
@@ -699,7 +700,7 @@ function setupQuickWins() {
   var group = '';
   list.forEach(function (r) {
     if (r.g !== group) { group = r.g; html += '<h3>' + esc(group) + '</h3>'; }
-    html += '<a class="res-link" target="_blank" rel="noopener" href="' + r.u + '"><b>' + esc(r.n) + ' &#8599;</b><span>' + esc(r.d) + '</span></a>';
+    html += '<a class="res-link" target="_blank" rel="noopener" href="' + r.u + '"><b>' + esc(r.n) + ' &#8599;</b><span>' + esc(r.d) + '</span>' + (r.c ? '<i class="res-checked">Checked ' + esc(ceaNiceDate(r.c)) + '</i>' : '') + '</a>'; // CEA-008
   });
   html += '<div class="res-foot">' + esc(typeof CEA_RESOURCES_FOOTER !== 'undefined' ? CEA_RESOURCES_FOOTER : '') + '</div>';
   panel.innerHTML = html;
@@ -709,6 +710,33 @@ function setupQuickWins() {
   panel.querySelector('.res-close').addEventListener('click', function () { panel.classList.remove('open'); });
   // CEA-007 — a click anywhere outside the panel (for example on the map) closes it
   document.addEventListener('click', function (e) { if (panel.classList.contains('open') && !panel.contains(e.target) && !(btn && btn.contains(e.target))) panel.classList.remove('open'); });
+}
+
+// CEA-008 — "2026-11-24" becomes "Nov 24, 2026"
+function ceaNiceDate(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return iso || '';
+  return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1];
+}
+
+// CEA-008 — About Clean Energy Atlas (text in data/site_about.js), shown at the top of Help
+function setupSiteAbout() {
+  var box = document.getElementById('site-about');
+  if (!box || typeof CEA_SITE_ABOUT === 'undefined') return;
+  var A = CEA_SITE_ABOUT, mail = 'mailto:' + A.contact + '?subject=' + encodeURIComponent('Clean Energy Atlas: report a problem');
+  var h = '<div class="help-section-title">ℹ️ About Clean Energy Atlas</div>';
+  h += '<p class="help-text">' + esc(A.what) + '</p>';
+  h += '<p class="help-text site-about-line"><b>Publisher:</b> ' + esc(A.publisher) + ' &nbsp;·&nbsp; <b>Release:</b> ' + esc(A.release) + '</p>';
+  h += '<div class="site-about-head">Please note</div><ul class="site-about-list">';
+  A.disclaimers.forEach(function (d) { h += '<li>' + esc(d) + '</li>'; });
+  h += '</ul><div class="site-about-head">How we keep it up to date</div><ul class="site-about-list">';
+  A.updates.forEach(function (d) { h += '<li>' + esc(d) + '</li>'; });
+  h += '</ul><div class="site-about-head">Report a problem</div>';
+  h += '<p class="help-text">Found a wrong project, a missing project or a broken link? Email <a class="site-about-mail" href="' + mail + '">' + esc(A.contact) + '</a>.</p>';
+  h += '<div class="site-about-head">How to cite</div><p class="help-text">' + esc(A.cite) + '</p>';
+  h += '<div class="site-about-head">What changed</div><ul class="site-about-list">';
+  A.changes.forEach(function (c) { h += '<li><b>' + esc(c[0]) + ':</b> ' + esc(c[1]) + '</li>'; });
+  h += '</ul><p class="help-text"><a href="#" class="about-link" onclick="ceaOpenAbout(event)">About the data: every source, its date and its license</a></p>';
+  box.innerHTML = h;
 }
 
 // CEA-005 — About the data: stage meanings, sources and credits, how we use the data (text in data/about.js)
