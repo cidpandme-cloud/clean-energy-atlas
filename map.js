@@ -28,6 +28,7 @@ CEA.compareList = [];
 CEA.currentPopup = null;
 CEA.currentLang = 'en';
 CEA.gridVisible = { transmission: false, substation: false }; // CEA-009 — off by default
+CEA.WORLD_VIEW = [[-165, -48], [178, 72]]; // CEA-010 — the whole flat world, little ocean at the poles
 
 // Initialize data references
 function initData() {
@@ -98,6 +99,7 @@ function buildMapStyle(lang) {
       openfree: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
       // CEA-002 (Nov 23, 2026) — Texas counties, U.S. Census Bureau cb_2023_us_county_5m (public domain)
       txCounties: { type: 'geojson', data: 'data/tx_counties.geojson' },
+      neCoast: { type: 'geojson', data: 'data/ne_50m_coastline.geojson' }, // CEA-010 fix — Natural Earth 1:50m coastline (public domain)
       txCountyLabels: { type: 'geojson', data: 'data/tx_county_labels.geojson' }
     },
     glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
@@ -138,20 +140,65 @@ function buildMapStyle(lang) {
         paint: { 'background-color': '#0e1c30', 'background-opacity': 0 }
       },
       {
-        // CEA-001 (Nov 16, 2026) — coastline: the main land/sea divider in both themes
-        id: 'coast',
-        type: 'line',
-        source: 'openfree',
-        'source-layer': 'water',
-        paint: { 'line-color': '#a9c4ea', 'line-width': 1.2, 'line-opacity': 0.95 }
-      },
-      {
         // CEA-002 — Texas county lines (dashed), from zoom 6
         id: 'county',
         type: 'line',
         source: 'txCounties',
         minzoom: 6,
         paint: { 'line-color': '#a9b9d3', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.4, 10, 1.0], 'line-opacity': 0.75, 'line-dasharray': [4, 2] }
+      },
+      {
+        id: 'boundary',
+        type: 'line',
+        source: 'openfree',
+        'source-layer': 'boundary',
+        filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], // CEA-010 — land borders only, no sea border lines
+        paint: { 'line-color': '#e8eef8', 'line-width': 1.6, 'line-opacity': 1 }
+      },
+      {
+        // CEA v0.3 Upgrade 5 — state / province boundaries appear at zoom 3+
+        id: 'boundary-state',
+        type: 'line',
+        source: 'openfree',
+        'source-layer': 'boundary',
+        filter: ['all', ['==', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]], // CEA-010
+        minzoom: 3,
+        paint: { 'line-color': '#c4d3ea', 'line-width': 1.0, 'line-opacity': 0.95 }
+      },
+      {
+        // CEA-010 fix — water drawn again over the borders, so no border lines show at sea
+        id: 'water-mask',
+        type: 'fill',
+        source: 'openfree',
+        'source-layer': 'water',
+        paint: { 'fill-color': '#082142' }
+      },
+      {
+        // CEA-001 (Nov 16, 2026) — coastline: the main land/sea divider in both themes
+        id: 'coast',
+        minzoom: 6, // CEA-010 fix — below zoom 6 the Natural Earth line is used (no straight line at the date line)
+        type: 'line',
+        source: 'openfree',
+        'source-layer': 'water',
+        paint: { 'line-color': '#a9c4ea', 'line-width': 1.2, 'line-opacity': 0.95 }
+      },
+      {
+        // CEA-010 fix — lake shores below zoom 6 (the Natural Earth line covers the sea coast)
+        id: 'coast-lakes',
+        maxzoom: 6,
+        type: 'line',
+        source: 'openfree',
+        'source-layer': 'water',
+        filter: ['!=', ['get', 'class'], 'ocean'],
+        paint: { 'line-color': '#a9c4ea', 'line-width': 1.2, 'line-opacity': 0.95 }
+      },
+      {
+        // CEA-010 fix — sea coast below zoom 6: Natural Earth 1:50m coastline
+        id: 'coast-ne',
+        maxzoom: 6, // CEA-010 fix
+        type: 'line',
+        source: 'neCoast',
+        paint: { 'line-color': '#a9c4ea', 'line-width': 1.2, 'line-opacity': 0.95 }
       },
       {
         // CEA-002 — main roads, from zoom 9
@@ -185,24 +232,6 @@ function buildMapStyle(lang) {
         filter: ['==', ['get', 'class'], 'motorway'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': '#e0d2b8', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.7, 10, 1.9], 'line-opacity': 0.85 }
-      },
-      {
-        id: 'boundary',
-        type: 'line',
-        source: 'openfree',
-        'source-layer': 'boundary',
-        filter: ['==', ['get', 'admin_level'], 2],
-        paint: { 'line-color': '#e8eef8', 'line-width': 1.6, 'line-opacity': 1 }
-      },
-      {
-        // CEA v0.3 Upgrade 5 — state / province boundaries appear at zoom 3+
-        id: 'boundary-state',
-        type: 'line',
-        source: 'openfree',
-        'source-layer': 'boundary',
-        filter: ['==', ['get', 'admin_level'], 4],
-        minzoom: 3,
-        paint: { 'line-color': '#c4d3ea', 'line-width': 1.0, 'line-opacity': 0.95 }
       },
       {
         // CEA-002 — highway numbers (I-20, 84 …), from zoom 6
@@ -348,6 +377,7 @@ function buildLightStyle(lang) {
   setLayer('background', 'background-color', LAND);
   // Water draws OCEAN on top of background
   setLayer('water', 'fill-color', OCEAN);
+  setLayer('water-mask', 'fill-color', OCEAN); // CEA-010 fix
   // Landcover/landuse modulate cream slightly where present
   setLayer('landcover', 'fill-color', LAND_2);
   setLayer('landcover', 'fill-opacity', 0.4);
@@ -363,6 +393,10 @@ function buildLightStyle(lang) {
   setLayer('boundary-state', 'line-opacity', 0.95);
   setLayer('coast', 'line-color', '#13304f');
   setLayer('coast', 'line-width', 1.0);
+  setLayer('coast-ne', 'line-color', '#13304f'); // CEA-010 fix
+  setLayer('coast-ne', 'line-width', 1.0);
+  setLayer('coast-lakes', 'line-color', '#13304f');
+  setLayer('coast-lakes', 'line-width', 1.0);
   // CEA-002 — wayfinding (light mode)
   setLayer('county', 'line-color', '#a8997f');
   setLayer('road-primary', 'line-color', '#c2bbb0');
@@ -600,8 +634,8 @@ function initMap() {
   CEA.map = new maplibregl.Map({
     container: 'map',
     style: style,
-    center: [10, 25],    // CEA v0.3.3 — whole-world default per Jim's feedback
-    zoom: 1.6,           // Whole world fits in viewport (was 3.6 US-only)
+    bounds: CEA.WORLD_VIEW,  // CEA-010 — fit the whole flat world to the screen at start
+    fitBoundsOptions: { padding: 10 },
     pitch: 0,
     // CEA-003 — flat map: no tilt and no turning
     maxPitch: 0,
@@ -1270,6 +1304,7 @@ function switchTheme(isDark) {
     // CEA v0.3.4 — dark theme: land = warm slate (silhouettes), ocean = near-black.
     // Same paint-stack approach as light: background paints the land, water draws on top.
     CEA.map.setPaintProperty('background', 'background-color', '#55667f');   // land (warm slate)
+    CEA.map.setPaintProperty('water-mask', 'fill-color', '#082142'); // CEA-010 fix
     CEA.map.setPaintProperty('water', 'fill-color', '#082142');               // deep ocean
     if (CEA.map.getLayer('landcover')) CEA.map.setPaintProperty('landcover', 'fill-color', '#5b6c86');
     if (CEA.map.getLayer('landuse')) CEA.map.setPaintProperty('landuse', 'fill-color', '#5b6c86');
@@ -1284,6 +1319,8 @@ function switchTheme(isDark) {
     if (CEA.map.getLayer('coast')) {
       CEA.map.setPaintProperty('coast', 'line-color', '#a9c4ea');
       CEA.map.setPaintProperty('coast', 'line-width', 1.2);
+      if (CEA.map.getLayer('coast-ne')) { CEA.map.setPaintProperty('coast-ne', 'line-color', '#a9c4ea'); CEA.map.setPaintProperty('coast-ne', 'line-width', 1.2); } // CEA-010 fix
+      if (CEA.map.getLayer('coast-lakes')) { CEA.map.setPaintProperty('coast-lakes', 'line-color', '#a9c4ea'); CEA.map.setPaintProperty('coast-lakes', 'line-width', 1.2); } // CEA-010 fix
     }
     CEA.map.setPaintProperty('country-labels', 'text-color', '#f1f5fb');
     CEA.map.setPaintProperty('country-labels', 'text-halo-color', '#0a0f1c');
@@ -1302,6 +1339,7 @@ function switchTheme(isDark) {
   } else {
     // CEA v0.3.3 — high-contrast light theme: cream land background + saturated blue water on top
     CEA.map.setPaintProperty('background', 'background-color', '#f4ecd8');
+    CEA.map.setPaintProperty('water-mask', 'fill-color', '#2a5f96'); // CEA-010 fix
     CEA.map.setPaintProperty('water', 'fill-color', '#2a5f96');
     if (CEA.map.getLayer('landcover')) CEA.map.setPaintProperty('landcover', 'fill-color', '#ede2c4');
     if (CEA.map.getLayer('landuse')) CEA.map.setPaintProperty('landuse', 'fill-color', '#ede2c4');
@@ -1316,6 +1354,8 @@ function switchTheme(isDark) {
     if (CEA.map.getLayer('coast')) {
       CEA.map.setPaintProperty('coast', 'line-color', '#13304f');
       CEA.map.setPaintProperty('coast', 'line-width', 1.0);
+      if (CEA.map.getLayer('coast-ne')) { CEA.map.setPaintProperty('coast-ne', 'line-color', '#13304f'); CEA.map.setPaintProperty('coast-ne', 'line-width', 1.0); } // CEA-010 fix
+      if (CEA.map.getLayer('coast-lakes')) { CEA.map.setPaintProperty('coast-lakes', 'line-color', '#13304f'); CEA.map.setPaintProperty('coast-lakes', 'line-width', 1.0); } // CEA-010 fix
     }
     CEA.map.setPaintProperty('country-labels', 'text-color', '#1a2840');
     CEA.map.setPaintProperty('country-labels', 'text-halo-color', '#f4ecd8');
@@ -1352,7 +1392,7 @@ function applyWayfinding(isDark) {
 // CEA-003 (Nov 24, 2026) — Reset view: whole world, flat, north up (same as the start view)
 function ceaResetView() {
   if (!CEA.map) return;
-  CEA.map.easeTo({ center: [10, 25], zoom: 1.6, bearing: 0, pitch: 0, duration: 800 });
+  CEA.map.fitBounds(CEA.WORLD_VIEW, { padding: 10, bearing: 0, pitch: 0, duration: 800 }); // CEA-010
 }
 
 // Fly to a project

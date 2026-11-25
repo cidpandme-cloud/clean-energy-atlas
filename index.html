@@ -20,7 +20,7 @@
     gtag('config', 'G-6BL2V7DF3B');
   </script>
 </head>
-<body class="theme-light">
+<body class="theme-dark"><!-- CEA-010 — opens in Dark; the Theme button still switches -->
 
   <!-- LOADING SCREEN -->
   <div id="loading-screen">
@@ -246,6 +246,10 @@
     <div class="stat-item">
       <span class="stat-label">Grid</span>
       <span class="stat-value" id="stat-grid">307 lines | 205 sub</span>
+    </div>
+    <div class="stat-item cea-disclaimer"><!-- CEA-010 — always-visible disclaimer -->
+      <span>For information only, not advice.</span>
+      <a href="#" onclick="event.preventDefault(); document.getElementById('help-toggle').click();">See Help for details</a>
     </div>
     <div class="stat-item pipeline-stat hidden" id="pipeline-stat-block">
       <span class="stat-label">In Queue</span>

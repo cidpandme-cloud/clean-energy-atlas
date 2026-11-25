@@ -2802,3 +2802,15 @@ a.btn-grid { display: inline-flex; align-items: center; text-decoration: none; c
 .db-dl { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .db-dl-btn { border: 1.5px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); border-radius: 6px; padding: 5px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .db-dl-btn:hover { border-color: #fbbf24; }
+
+/* CEA-010 — header buttons stand out (teal with white text, both themes) */
+#theme-toggle, #help-toggle, #db-open-btn, #logout-btn, #resources-toggle { background: #0C4E54; border-color: #0A7E8C; color: #ffffff; }
+#theme-toggle:hover, #help-toggle:hover, #db-open-btn:hover, #logout-btn:hover, #resources-toggle:hover { background: #0A7E8C; border-color: #5eead4; }
+#logout-btn { opacity: 1; }
+/* CEA-010 — About the data stands out (amber) */
+.mbl-about { background: #fbbf24; border-color: #f59e0b; color: #111827; font-size: 13px; font-weight: 700; padding: 5px 12px; }
+.mbl-about:hover { background: #fcd34d; border-color: #fbbf24; }
+/* CEA-010 — always-visible disclaimer in the bottom bar */
+#stats-bar .cea-disclaimer { margin-left: auto; margin-right: 96px; /* clear of the Tour button */ font-size: 12px; color: var(--text-primary); gap: 6px; white-space: nowrap; }
+#stats-bar .cea-disclaimer a { color: #fbbf24; font-weight: 700; text-decoration: underline; }
+.theme-light #stats-bar .cea-disclaimer a { color: #92400e; } /* CEA-010 — readable in Light */
