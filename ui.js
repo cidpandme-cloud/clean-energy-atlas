@@ -818,7 +818,7 @@ function setupSiteAbout() {
   var A = CEA_SITE_ABOUT, mail = 'mailto:' + A.contact + '?subject=' + encodeURIComponent('Clean Energy Atlas: report a problem');
   var h = '<div class="help-section-title">ℹ️ About Clean Energy Atlas</div>';
   h += '<p class="help-text">' + esc(A.what) + '</p>';
-  h += '<p class="help-text site-about-line"><b>Publisher:</b> ' + esc(A.publisher) + ' &nbsp;·&nbsp; <b>Release:</b> ' + esc(A.release) + '</p>';
+  h += '<p class="help-text site-about-line"><b>Publisher:</b> ' + esc(A.publisher) + ' &nbsp;·&nbsp; <b>Release:</b> ' + esc(A.release) + ' &nbsp;·&nbsp; <b>Data from:</b> ' + esc((typeof CEA_META !== 'undefined') ? CEA_META.dataAsOf : '') + '</p>'; // Jim, Nov 28: show release and data date in Help
   h += '<div class="site-about-head">Please note</div><ul class="site-about-list">';
   A.disclaimers.forEach(function (d) { h += '<li>' + esc(d) + '</li>'; });
   h += '</ul><div class="site-about-head">How we keep it up to date</div><ul class="site-about-list">';
